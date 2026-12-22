@@ -306,7 +306,50 @@ def strategy_machine_learning(df, pool_size=49):
 st.set_page_config(page_title="阿舍的大樂透分析工具", layout="wide")
 st.title("🎰 大樂透歷史數據自動化查詢系統")
 
-banner_html = """
+
+# --- 獎金橫幅：下期開獎日期/期別動態計算（不再寫死） ---
+def _next_draw_info(table, weekdays):
+    """回傳 (下期開獎日期字串, 期別字串)。weekdays: Mon=0 ... Sun=6，大樂透週二/五、威力彩週一/四，20:30 開獎。"""
+    tz = datetime.timezone(datetime.timedelta(hours=8))
+    now = datetime.datetime.now(tz)
+    day = now.date()
+    while day.weekday() not in weekdays or (day == now.date() and now.time() >= datetime.time(20, 30)):
+        day += datetime.timedelta(days=1)
+    period_str = "—"
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        latest_period, latest_date_str = conn.execute(
+            f"SELECT MAX(期別), MAX(日期) FROM {table}").fetchone()
+        conn.close()
+        latest_date = datetime.date.fromisoformat(str(latest_date_str)[:10])
+        while day <= latest_date:
+            day += datetime.timedelta(days=1)
+            while day.weekday() not in weekdays:
+                day += datetime.timedelta(days=1)
+        if latest_period:
+            if day.year == latest_date.year:
+                count, d = 0, latest_date
+                while d < day:
+                    d += datetime.timedelta(days=1)
+                    if d.weekday() in weekdays:
+                        count += 1
+                period_str = f"第{int(latest_period) + count}期"
+            else:
+                count, d = 0, datetime.date(day.year, 1, 1)
+                while d <= day:
+                    if d.weekday() in weekdays:
+                        count += 1
+                    d += datetime.timedelta(days=1)
+                period_str = f"第{day.year - 1911}{count:06d}期"
+    except Exception:
+        pass
+    week = "一二三四五六日"[day.weekday()]
+    return f"{day.year - 1911}/{day.month:02d}/{day.day:02d}({week})", period_str
+
+_lotto_next_date, _lotto_next_period = _next_draw_info('lotto', {1, 4})
+_super_next_date, _super_next_period = _next_draw_info('super_lotto', {0, 3})
+
+banner_html = f"""
 <div style="display: flex; gap: 20px; margin-bottom: 20px;">
 <!-- 大樂透 Card -->
 <div style="flex: 1; background-color: #FDBA4E; border-radius: 15px; padding: 15px; position: relative; box-shadow: 0 4px 8px rgba(0,0,0,0.05); display: flex; align-items: center;">
@@ -321,16 +364,16 @@ banner_html = """
 <div style="background-color: white; border-radius: 10px; padding: 15px; flex-grow: 1; display: flex; justify-content: space-between; align-items: center; z-index: 1;">
 <div style="text-align: left; line-height: 1.5;">
 <div style="color: #888; font-size: 13px; font-weight: bold;">下期開獎</div>
-<div style="color: #333; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;">115/06/30(二)</div>
-<div style="color: #333; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;">第115000066期</div>
+<div style="color: #333; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;">{_lotto_next_date}</div>
+<div style="color: #333; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;">{_lotto_next_period}</div>
 </div>
 <div style="width: 1px; background-color: #E0E0E0; height: 50px; margin: 0 15px;"></div>
 <div style="text-align: center; min-width: 100px;">
 <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 5px;">
 <span style="font-size: 16px; font-weight: 900; color: #333; margin-right: 5px;">頭獎</span>
-<span style="background-color: #F38B5B; color: white; border-radius: 12px; padding: 2px 10px; font-size: 13px; font-weight: bold; letter-spacing: 1px;">上看</span>
+<span style="background-color: #F38B5B; color: white; border-radius: 12px; padding: 2px 10px; font-size: 13px; font-weight: bold; letter-spacing: 1px;">保證</span>
 </div>
-<div style="color: #FF0000; font-weight: 900; font-size: 46px; line-height: 1; font-family: Arial, sans-serif; text-shadow: 1px 1px 0px rgba(0,0,0,0.1);">4.4<span style="font-size: 22px; margin-left: 2px;">億</span></div>
+<div style="color: #FF0000; font-weight: 900; font-size: 46px; line-height: 1; font-family: Arial, sans-serif; text-shadow: 1px 1px 0px rgba(0,0,0,0.1);">1.0<span style="font-size: 22px; margin-left: 2px;">億</span></div>
 </div>
 </div>
 </div>
@@ -347,8 +390,8 @@ banner_html = """
 <div style="background-color: white; border-radius: 10px; padding: 15px; flex-grow: 1; display: flex; justify-content: space-between; align-items: center; z-index: 1;">
 <div style="text-align: left; line-height: 1.5;">
 <div style="color: #888; font-size: 13px; font-weight: bold;">下期開獎</div>
-<div style="color: #333; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;">115/07/02(四)</div>
-<div style="color: #333; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;">第115000053期</div>
+<div style="color: #333; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;">{_super_next_date}</div>
+<div style="color: #333; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;">{_super_next_period}</div>
 </div>
 <div style="width: 1px; background-color: #E0E0E0; height: 50px; margin: 0 15px;"></div>
 <div style="text-align: center; min-width: 100px;">
