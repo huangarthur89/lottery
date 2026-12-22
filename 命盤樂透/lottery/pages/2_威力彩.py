@@ -544,6 +544,169 @@ if st.sidebar.button("🚀 開始抓取並寫入資料庫"):
         else:
             status_text.warning("該區間內沒有抓到任何新資料。")
 
+
+# --- 策略回測（walk-forward）：每期只用開獎前資料產生預測，再對當期結果 ---
+@st.cache_data(show_spinner=False)
+def _backtest_strategies(draws_key, pool_size, gold_min, gold_max, is_super, n_periods=500):
+    import random as _random
+    from collections import defaultdict as _dd
+    draws = [tuple(d[:6]) for d in draws_key]
+    specials = [d[6] for d in draws_key]
+    total = Counter(n for d in draws for n in d)
+    prefix = []
+    _c = Counter()
+    for d in draws:
+        prefix.append(Counter(_c)); _c.update(d)
+    spec_total = Counter(specials)
+    spec_prefix = []
+    _c = Counter()
+    for s in specials:
+        spec_prefix.append(Counter(_c)); _c.update([s])
+
+    def freq_map(t):
+        p = prefix[t + 1]
+        return {n: total.get(n, 0) - p.get(n, 0) for n in range(1, pool_size + 1)}
+    def gaps_map(t):
+        seen = {}
+        for i in range(t + 1, len(draws)):
+            for n in draws[i]:
+                if n not in seen:
+                    seen[n] = i - (t + 1)
+            if len(seen) == pool_size:
+                break
+        return {n: seen.get(n, len(draws) - t - 1) for n in range(1, pool_size + 1)}
+    def rank_freq(t, cand=None):
+        cand = cand or list(range(1, pool_size + 1))
+        f, g = freq_map(t), gaps_map(t)
+        return sorted(cand, key=lambda n: (-f[n], -g[n], n))
+    def fill(nums, ranking):
+        sel = []
+        for n in nums:
+            if n not in sel:
+                sel.append(n)
+        for n in ranking:
+            if n not in sel:
+                sel.append(n)
+            if len(sel) >= 6:
+                break
+        return sorted(sel[:6])
+    def special_pool(t):
+        p = spec_prefix[t + 1]
+        counts = {s: spec_total.get(s, 0) - p.get(s, 0) for s in spec_total}
+        return [n for n, _ in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:5]] or [1]
+
+    gold = strategy_golden_ratio(pool_size=pool_size, min_sum=gold_min, max_sum=gold_max)
+
+    def s_hot(t):
+        f = freq_map(t)
+        return sorted([n for n, _ in Counter(f).most_common(6)])
+    def s_omission(t):
+        g = gaps_map(t)
+        return sorted([n for n, _ in sorted(g.items(), key=lambda x: (-x[1], x[0]))[:6]])
+    def s_trail(t):
+        last = set(draws[t + 1]); nxt = []
+        for i in range(t + 2, len(draws) - 1):
+            if set(draws[i]) & last:
+                nxt.extend(draws[i - 1])
+        ranked = [n for n, _ in sorted(Counter(nxt).items(), key=lambda x: (-x[1], x[0]))]
+        return fill(ranked, rank_freq(t))
+    def s_pattern(t):
+        f = freq_map(t)
+        repeater = sorted(draws[t + 1], key=lambda n: (-f[n], n))[0]
+        pairs = [(f[s] + f[s + 1], s, [s, s + 1]) for s in range(1, pool_size) if repeater not in (s, s + 1)]
+        pair = sorted(pairs, key=lambda x: (-x[0], x[1]))[0][2]
+        return fill([repeater] + pair, rank_freq(t))
+    def s_momentum(t):
+        scores = {n: 0.0 for n in range(1, pool_size + 1)}
+        for i in range(50):
+            for n in draws[t + 1 + i]:
+                scores[n] += 50 - i
+        return sorted([n for n, _ in sorted(scores.items(), key=lambda x: (-x[1], x[0]))[:6]])
+    def s_zone(t):
+        zones = [list(range(s, min(s + 10, pool_size + 1))) for s in range(1, pool_size + 1, 10)]
+        counts = [(sum(len(set(z) & set(draws[t + 1 + i])) for i in range(50)), idx)
+                  for idx, z in enumerate(zones)]
+        killed = sorted(counts)[0][1]
+        pool = [n for i, z in enumerate(zones) if i != killed for n in z]
+        return fill([], rank_freq(t, pool))
+    def s_composite(t):
+        scores = {n: 0.0 for n in range(1, pool_size + 1)}
+        f, g = freq_map(t), gaps_map(t)
+        for n in sorted(f, key=lambda x: (-f[x], x))[:12]:
+            scores[n] += 2
+        for n in sorted(g, key=lambda x: (-g[x], x))[:8]:
+            scores[n] += 3
+        for n in draws[t + 1]:
+            scores[n] += 1
+        last = set(draws[t + 1]); nxt = []
+        for i in range(t + 2, min(t + 101, len(draws) - 1)):
+            if set(draws[i]) & last:
+                nxt.extend(draws[i - 1])
+        for n, _ in sorted(Counter(nxt).items(), key=lambda x: (-x[1], x[0]))[:8]:
+            scores[n] += 2
+        return sorted([n for n, _ in sorted(scores.items(), key=lambda x: (-x[1], x[0]))[:6]])
+    def s_cold(t):
+        f, g = freq_map(t), gaps_map(t)
+        return sorted(sorted(range(1, pool_size + 1), key=lambda x: (f[x], -g[x], x))[:6])
+    def s_ml(t):
+        f, g = freq_map(t), gaps_map(t)
+        r10 = Counter(n for i in range(10) for n in draws[t + 1 + i])
+        r50 = Counter(n for i in range(50) for n in draws[t + 1 + i])
+        last, prev = set(draws[t + 1]), set(draws[t + 2])
+        mf, mg = max(f.values()), max(g.values())
+        scores = {n: (f[n] / mf) * 3.0 + r10.get(n, 0) * 2.5 + r50.get(n, 0) * 0.8
+                  + (g[n] / mg) * 2.0 + (1.2 if n in last else 0) + (0.6 if n in prev else 0)
+                  for n in range(1, pool_size + 1)}
+        return sorted([n for n, _ in sorted(scores.items(), key=lambda x: (-x[1], x[0]))[:6]])
+
+    strats = [s_hot, s_omission, s_trail, lambda t: gold, s_pattern, s_momentum,
+              s_zone, s_composite, s_cold, s_ml]
+    weights = [1.0, 1.0, 1.5, 2.0, 1.0, 2.0, 1.0, 3.0, 0.5, 2.5]
+
+    def prize_of(pred, special_pick, draw, special):
+        m = len(set(pred) & draw)
+        if is_super:
+            ms = (special_pick == special)
+            prize = (200000000 if m == 6 and ms else 5000000 if m == 6 else
+                     150000 if m == 5 and ms else 20000 if m == 5 else
+                     4000 if m == 4 and ms else 800 if m == 4 else
+                     400 if m == 3 and ms else 200 if m == 2 and ms else
+                     100 if m == 3 or (m == 1 and ms) else 0)
+        else:
+            ms = special in pred
+            prize = (100000000 if m == 6 else 2000000 if m == 5 and ms else
+                     60000 if m == 5 else 15000 if m == 4 and ms else
+                     2000 if m == 4 else 1000 if m == 3 and ms else
+                     400 if m == 3 or (m == 2 and ms) else 0)
+        return m, prize
+
+    n = min(n_periods, len(draws) - 60)
+    results = [[] for _ in range(12)]  # 10 策略 + 終極聚合 + 隨機基準
+    rng = _random.Random(42)
+    for t in range(n):
+        draw, special = set(draws[t]), specials[t]
+        pool = special_pool(t)
+        preds = []
+        for i, fn in enumerate(strats):
+            p = fn(t); preds.append(p)
+            results[i].append(prize_of(p, pool[i % len(pool)], draw, special))
+        scores = _dd(float); sp_scores = _dd(float)
+        for i, p in enumerate(preds):
+            for num in p:
+                scores[num] += weights[i]
+            sp_scores[pool[i % len(pool)]] += weights[i]
+        meta = sorted([x[0] for x in sorted(scores.items(), key=lambda x: -x[1])[:6]])
+        meta_sp = sorted(sp_scores.items(), key=lambda x: -x[1])[0][0]
+        results[10].append(prize_of(meta, meta_sp, draw, special))
+        results[11].append(prize_of(rng.sample(range(1, pool_size + 1), 6),
+                                    rng.randint(1, 8 if is_super else pool_size), draw, special))
+    rows = []
+    for rs in results:
+        ms = [m for m, _ in rs]; ps = [p for _, p in rs]
+        rows.append((sum(ms) / len(ms), sum(1 for m in ms if m >= 3),
+                     sum(1 for p in ps if p > 0), sum(ps), sum(ps) / (n * 50)))
+    return n, rows
+
 # --- 主畫面儀表板呈現 ---
 # 每次載入畫面時，都直接從資料庫讀取全部資料
 full_df = load_from_db()
@@ -568,7 +731,7 @@ if not full_df.empty:
         
     with col_ai:
         st.subheader("🔮 AI 綜合策略預測選號")
-        st.markdown("基於歷史大數據庫，為您自動產生的五組不同策略預測號碼：")
+        st.markdown(f"以下為 **下一期（{_super_next_date} {_super_next_period}）** 的 11 種策略選號，依歷史資料計算；每期開獎互相獨立，僅供娛樂參考，不保證中獎：")
         
         # 1. 歷史最熱門
         all_nums_flat = full_df[['N1', 'N2', 'N3', 'N4', 'N5', 'N6']].values.flatten()
@@ -772,7 +935,7 @@ if not full_df.empty:
                 
         combined_data = []
         for i in range(11):
-            p_p = prev_preds[i]
+            p_p = curr_preds[i]
             prize = curr_prizes[i]
             
             prize_str = f"＄{prize:,}" if prize > 0 else "＄0"
@@ -788,7 +951,7 @@ if not full_df.empty:
             row.append(f"{win_count} 次")
             combined_data.append(row)
 
-        md_table = "| 策略名稱 | 第 1 球 | 第 2 球 | 第 3 球 | 第 4 球 | 第 5 球 | 第 6 球 | 特別號 | 預計中獎金額 | 中獎次數 |\n"
+        md_table = "| 策略名稱 | 第 1 球 | 第 2 球 | 第 3 球 | 第 4 球 | 第 5 球 | 第 6 球 | 特別號（參考） | 上期回顧獎金 | 累計中獎次數 |\n"
         md_table += "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |\n"
         
         last_draw_nums_set = set([
@@ -801,7 +964,7 @@ if not full_df.empty:
             strategy = row[0]
             balls = []
             for num in row[1:8]:
-                if num in last_draw_nums_set:
+                if False:  # 下一期預測不對照上一期號碼標紅
                     balls.append(f"<span style='color:#FF4B4B; font-weight:bold;'>{num}</span>")
                 else:
                     balls.append(str(num))
@@ -827,6 +990,20 @@ if not full_df.empty:
         </div>
         """, unsafe_allow_html=True)
         
+
+        # --- 策略回測對照（最近 500 期 walk-forward） ---
+        with st.expander("📊 策略回測對照（最近 500 期，每期只用開獎前資料）"):
+            _draws_key = tuple(
+                (int(r['N1']), int(r['N2']), int(r['N3']), int(r['N4']), int(r['N5']), int(r['N6']), int(r['特別號']))
+                for _, r in full_df.iterrows())
+            _bt_n, _bt_rows = _backtest_strategies(_draws_key, 38, 95, 139, True)
+            _bt_md = "| 策略 | 平均命中 | 中3碼以上 | 有獎金次數 | 總獎金 | 回收率 |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n"
+            for _i, _name in enumerate(strategy_names + ["🎲 隨機基準（亂選）"]):
+                _avg, _ge3, _wins, _total, _roi = _bt_rows[_i]
+                _bt_md += f"| {_name} | {_avg:.3f} | {_ge3} 次 | {_wins} 次 | ＄{_total:,} | {_roi:.1%} |\n"
+            st.markdown(_bt_md, unsafe_allow_html=True)
+            st.caption(f"回測方式：最近 {_bt_n} 期逐期重算，每期只用該期之前的資料，每種策略每期買 1 注（NT$50），總成本 NT${50}×{_bt_n}。理論隨機平均命中為 {36 / 38:.3f} 個；各策略與隨機基準接近，代表歷史頻率對下一期沒有可證明的預測力，選號僅供娛樂。")
+
         # --- 下拉選單重新整理預測 ---
         st.markdown("##### 🔄 手動重新產生預測")
         regen_col1, regen_col2 = st.columns([2, 1])
