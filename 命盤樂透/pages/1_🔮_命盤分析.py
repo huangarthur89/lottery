@@ -555,7 +555,7 @@ if "astro_inputs" in st.session_state:
             <div style="margin-bottom: 20px;">
                 <h4 style="color: #1565C0; margin-bottom: 8px; font-size: 20px; font-weight: bold;">📌 核心格局：三方四正氣場</h4>
                 <p style="color: #333; font-size: 18px; line-height: 1.6; margin: 0; background-color: #E3F2FD; padding: 12px; border-radius: 6px;">
-                    {geju_text}
+                    {geju_text}<br><span style="font-size:15px; color:#555;">判斷依據：命宮{ming_branch}、財帛{cai_branch}、官祿{guan_branch}、遷移{qian_branch}三方四正主星為{'、'.join(sf_stars_clean) if sf_stars_clean else '無十四主星'}；身宮在{body_branch}宮（{body_palace_name}）。</span>
                 </p>
             </div>
             
@@ -680,7 +680,7 @@ if "astro_inputs" in st.session_state:
             <div>
                 <h4 style="color: #E65100; margin-bottom: 8px; font-size: 20px; font-weight: bold;">📌 十神交織：後天行為與天賦軌跡</h4>
                 <p style="color: #333; font-size: 18px; line-height: 1.6; margin: 0; background-color: #FFF3E0; padding: 12px; border-radius: 6px;">
-                    {shishen_text}
+                    {shishen_text}<br><span style="font-size:15px; color:#555;">判斷依據：日主{day_master}，月令{eight_char.getMonthZhi()}（月干十神{m_shishen_gan}）；四柱十神計數：{'、'.join(f"{k}{v}" for k, v in sorted(shishen_counts.items(), key=lambda x: -x[1]) if k != "--")}。此為十神分布的初步判讀，未含旺衰與喜用神細斷。</span>
                 </p>
             </div>
         </div>
@@ -838,7 +838,7 @@ if "astro_inputs" in st.session_state:
                     <div style="font-size: 16px; color: #757575; margin-top: 10px;">(此為日干支方位提示，重要決策仍需以現實條件為主)</div>
                 </div>
                 <div style="flex: 1; min-width: 250px; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-                    <div style="font-weight: bold; color: #1565C0; margin-bottom: 10px;">🎨 今日幸運密碼</div>
+                    <div style="font-weight: bold; color: #1565C0; margin-bottom: 10px;">🎨 五行分布提示</div>
                     四柱較少五行：<b style="color: #1976D2;">{'、'.join(favorable_elements)}</b><br>
                     <div style="font-size: 16px; color: #757575; margin-top: 10px;">(此為五行計數提示，非完整喜用神判斷；水為藍黑、木為青綠、火為紅紫、土為黃棕、金為白金)</div>
                 </div>
@@ -850,7 +850,7 @@ if "astro_inputs" in st.session_state:
         # ==========================================
         # 6. 時間擴充：五行能量圖表
         # ==========================================
-        st.markdown("<br><h2 style='color:#000; font-family:serif; text-align:center; font-weight:bold; font-size:26px;'>📊 流年五行能量模型 (1990 - 2040)</h2>", unsafe_allow_html=True)
+        st.markdown("<br><h2 style='color:#000; font-family:serif; text-align:center; font-weight:bold; font-size:26px;'>📊 流年五行能量模型（自創指標）(1990 - 2040)</h2>", unsafe_allow_html=True)
         # 1. 取得命主日元與五行
         day_master = eight_char.getDayGan()
         WU_XING_MAP = {'甲':'木', '乙':'木', '丙':'火', '丁':'火', '戊':'土', '己':'土', '庚':'金', '辛':'金', '壬':'水', '癸':'水'}
@@ -937,8 +937,8 @@ if "astro_inputs" in st.session_state:
         fig = go.Figure()
 
         # 動態替換圖表
-        fig.add_trace(go.Scatter(x=years, y=energy_output, mode='lines', name=f'{output_element}能量 (食傷生財)', line=dict(color=o_color, width=3, shape='spline'), fill='tozeroy', fillcolor=rgba_map[o_color] + '0.15)', hoverinfo="text", hovertext=hover_output, hovertemplate="%{hovertext}<extra></extra>"))
-        fig.add_trace(go.Scatter(x=years, y=energy_resource, mode='lines+markers', name=f'{resource_element}能量 (印星護身)', line=dict(color=r_color, width=3, dash='dot', shape='spline'), fill='tonexty', fillcolor=rgba_map[r_color] + '0.1)', hoverinfo="none"))
+        fig.add_trace(go.Scatter(x=years, y=energy_output, mode='lines', name=f'{output_element}能量 (食傷生財)', line=dict(color=o_color, width=3, shape='linear'), fill='tozeroy', fillcolor=rgba_map[o_color] + '0.15)', hoverinfo="text", hovertext=hover_output, hovertemplate="%{hovertext}<extra></extra>"))
+        fig.add_trace(go.Scatter(x=years, y=energy_resource, mode='lines+markers', name=f'{resource_element}能量 (印星護身)', line=dict(color=r_color, width=3, dash='dot', shape='linear'), fill='tonexty', fillcolor=rgba_map[r_color] + '0.1)', hoverinfo="none"))
 
         # 動態標籤
         fig.add_annotation(
@@ -962,6 +962,7 @@ if "astro_inputs" in st.session_state:
             margin=dict(l=50, r=50, t=50, b=80)
         )
         st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
+        st.caption("自創模型說明：只取日主的印星與食傷兩種五行；每年分數＝基礎 20＋流年天干同五行 40＋地支藏干加權（主氣 25～40、中氣 10、餘氣 5）。每年一個值、線段直線連接，最高點標註為程式自動挑選，僅供趨勢參考，非傳統命理定式。")
 
         # ==========================================
         # 7. 現代語意深度解析引擎
@@ -1073,12 +1074,9 @@ if "astro_inputs" in st.session_state:
             return "\n".join(paragraphs)
 
         modern_report_html = build_modern_report()
-        st.markdown(f"""
-        <div style="border: 3px solid #000000; background-color: #FAFAFA; padding: 25px; border-radius: 4px; font-family: 'PMingLiU', serif; color:#000; box-shadow: 6px 6px 0px rgba(0,0,0,0.8);">
-            <h3 style="color: #000; margin-top:0; border-bottom:2px solid #000; padding-bottom:12px; font-weight:bold; font-size:22px;">現代語意·萬象合參深度命理剖析 🔗</h3>
-            <div style="font-size: 15px; line-height: 2.0; color: #111; font-weight: 500;">
-                {modern_report_html}
-            </div>
-        </div>
-        <br><br>
-        """, unsafe_allow_html=True)
+        st.markdown("### 現代語意·萬象合參深度命理剖析 🔗")
+        for _para in modern_report_html.split("\n"):
+            _m = re.search(r"【([^】]+)】", _para)
+            _title = _m.group(1) if _m else "解析"
+            with st.expander(_title, expanded=False):
+                st.markdown(f"<div style='font-size:16px; line-height:1.9;'>{_para}</div>", unsafe_allow_html=True)
