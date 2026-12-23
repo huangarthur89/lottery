@@ -54,7 +54,14 @@ st.markdown("""
     }
     
     /* 隱藏首頁的側邊欄與頂部導覽列以保持大氣 */
-    [data-testid="collapsedControl"] { display: none; }
+    [data-testid="collapsedControl"], [data-testid="stSidebarCollapsedControl"] {
+        display: flex !important;
+        visibility: visible !important;
+        color: #D4AF37 !important;
+        background-color: rgba(255, 255, 255, 0.12) !important;
+        border-radius: 0 8px 8px 0;
+        z-index: 1000001 !important;
+    }
     header { visibility: hidden; }
     
     .main-title { text-align: center; font-size: 42px; font-weight: 900; margin-top: 50px; margin-bottom: 10px; letter-spacing: 4px; background: -webkit-linear-gradient(45deg, #D4AF37, #FFF8DC); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
