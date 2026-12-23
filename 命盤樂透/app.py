@@ -197,3 +197,5 @@ with col3:
         st.switch_page("pages/3_☯️_命盤_樂透合參.py")
 
 st.markdown("<div style='text-align:center; margin-top:80px; color:#666; font-size:12px;'>© 2026 STAR★START 整合決策引擎</div>", unsafe_allow_html=True)
+
+# redeploy trigger 2026-12-23
