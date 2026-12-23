@@ -103,7 +103,8 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.title("🌌 天機天元：雙區彩券深度合參決策引擎")
-st.markdown("本系統已將 **大樂透 (Lotto 6/49)** 與 **威力彩 (Super Lotto)** 的物理概率模型徹底與您的先天命理八字、生命靈數進行解耦與動態打分。")
+st.markdown("本系統將 **大樂透 (Lotto 6/49)** 與 **威力彩 (Super Lotto)** 的歷史統計與您的八字、生命靈數進行動態打分。")
+st.caption("⚠️ 本頁為娛樂選號工具：所有分數皆為自創模型，不提高中獎機率，請勿投入超出娛樂預算的金額。")
 
 # ==========================================
 # 1. 數據庫與統計資料分流載入
@@ -210,7 +211,7 @@ with st.sidebar:
     )
     
     time_options = [
-        "吉時 (不知時辰)", "子時 (23:00 - 01:00)", "丑時 (01:00 - 03:00)", "寅時 (03:00 - 05:00)",
+        "吉時 (不知時辰，以午時估算)", "晚子時 (23:00 - 24:00)", "早子時 (00:00 - 01:00)", "丑時 (01:00 - 03:00)", "寅時 (03:00 - 05:00)",
         "卯時 (05:00 - 07:00)", "辰時 (07:00 - 09:00)", "巳時 (09:00 - 11:00)",
         "午時 (11:00 - 13:00)", "未時 (13:00 - 15:00)", "申時 (15:00 - 17:00)",
         "酉時 (17:00 - 19:00)", "戌時 (19:00 - 21:00)", "亥時 (21:00 - 23:00)"
@@ -218,8 +219,9 @@ with st.sidebar:
     b_hour_str = st.selectbox("出生時間", time_options)
     
     time_map = {
-        "吉時 (不知時辰)": datetime(1971, 1, 1, 12, 0).time(),
-        "子時 (23:00 - 01:00)": datetime(1971, 1, 1, 0, 0).time(),
+        "吉時 (不知時辰，以午時估算)": datetime(1971, 1, 1, 12, 0).time(),
+        "晚子時 (23:00 - 24:00)": datetime(1971, 1, 1, 23, 30).time(),
+        "早子時 (00:00 - 01:00)": datetime(1971, 1, 1, 0, 30).time(),
         "丑時 (01:00 - 03:00)": datetime(1971, 1, 1, 2, 0).time(),
         "寅時 (03:00 - 05:00)": datetime(1971, 1, 1, 4, 0).time(),
         "卯時 (05:00 - 07:00)": datetime(1971, 1, 1, 6, 0).time(),
@@ -253,20 +255,40 @@ with st.sidebar:
     mother_tails = tail_map[sheng_map[day_element]]
     
     # === 大師級連動參數 ===
-    # 1. 欠缺五行 (用神)
+    # 1. 旺衰喜用神（與命盤分析頁同一套扶抑計分，含時柱；吉時以午時估算）
     eight_char = lunar.getEightChar()
-    all_wuxing = eight_char.getYearWuXing() + eight_char.getMonthWuXing() + eight_char.getDayWuXing()
-    if "精確" in time_mode: all_wuxing += eight_char.getTimeWuXing()
-    count_elements = {e: all_wuxing.count(e) for e in "金木水火土"}
-    favorable_elements = [k for k, v in count_elements.items() if v <= 1]
-    if not favorable_elements: favorable_elements = ["水", "木"]
+    _gen = {"木": "火", "火": "土", "土": "金", "金": "水", "水": "木"}
+    _ctrl = {"木": "土", "土": "水", "水": "火", "火": "金", "金": "木"}
+    _inv_gen = {v: k for k, v in _gen.items()}
+    _inv_ctrl = {v: k for k, v in _ctrl.items()}
+    _rel = {day_element: "比劫", _inv_gen[day_element]: "印星", _gen[day_element]: "食傷", _ctrl[day_element]: "財星", _inv_ctrl[day_element]: "官殺"}
+    _hidden = {"子": ["癸"], "丑": ["己", "癸", "辛"], "寅": ["甲", "丙", "戊"], "卯": ["乙"], "辰": ["戊", "乙", "癸"], "巳": ["丙", "戊", "庚"], "午": ["丁", "己"], "未": ["己", "丁", "乙"], "申": ["庚", "壬", "戊"], "酉": ["辛"], "戌": ["戊", "辛", "丁"], "亥": ["壬", "甲"]}
+    _stems = [eight_char.getYearGan(), eight_char.getMonthGan(), eight_char.getDayGan(), eight_char.getTimeGan()]
+    _branches = [eight_char.getYearZhi(), eight_char.getMonthZhi(), eight_char.getDayZhi(), eight_char.getTimeZhi()]
+    _score = {k: 0.0 for k in ["比劫", "印星", "食傷", "財星", "官殺"]}
+    for _s in _stems:
+        _score[_rel[wu_xing_map[_s]]] += 1.0
+    for _bi, _b in enumerate(_branches):
+        for _hi, _h in enumerate(_hidden[_b]):
+            _w = (3.0 if _bi == 1 else 1.5) if _hi == 0 else (0.6 if _hi == 1 else 0.3)
+            _score[_rel[wu_xing_map[_h]]] += _w
+    _help = _score["比劫"] + _score["印星"]
+    _drain = _score["食傷"] + _score["財星"] + _score["官殺"]
+    _ratio = _help / (_help + _drain) if (_help + _drain) else 0.5
+    if _ratio >= 0.58:
+        strength_label, _xi = "身強", ["食傷", "財星", "官殺"]
+    elif _ratio <= 0.42:
+        strength_label, _xi = "身弱", ["印星", "比劫"]
+    else:
+        strength_label, _xi = "中和偏" + ("強" if _ratio >= 0.5 else "弱"), (["食傷", "財星"] if _ratio >= 0.5 else ["印星", "比劫"])
+    favorable_elements = [e for e, r in _rel.items() if r in _xi]
     favorable_tails = []
     for e in favorable_elements: favorable_tails.extend(tail_map[e])
-        
+
     # 2. 木星 (Jupiter) 幸運牽引
     # UTC 時間簡化計算
-    utc_hour = b_time.hour - 8 if b_time.hour >= 8 else b_time.hour + 16
-    jd = swe.julday(b_date.year, b_date.month, b_date.day, utc_hour + b_time.minute/60.0)
+    _utc_dt = datetime(b_date.year, b_date.month, b_date.day, b_time.hour, b_time.minute) - timedelta(hours=8)
+    jd = swe.julday(_utc_dt.year, _utc_dt.month, _utc_dt.day, _utc_dt.hour + _utc_dt.minute/60.0)
     jupiter_data, _ = swe.calc_ut(jd, swe.JUPITER)
     jupiter_deg = jupiter_data[0]
     j_tail1 = int(jupiter_deg) % 10
@@ -275,7 +297,7 @@ with st.sidebar:
     if 0 in jupiter_tails: jupiter_tails.remove(0)
     if not jupiter_tails: jupiter_tails = [3, 8] # 木星預設
     
-    st.info(f"**本命五行：** {day_master} ({day_element}) | **生命靈數：** {life_path}\n**旺運尾數：** {self_tails} | **木星幸運點：** {jupiter_tails}\n**用神五行：** {'、'.join(favorable_elements)} (尾數 {favorable_tails})")
+    st.info(f"**本命五行：** {day_master} ({day_element}) | **生命靈數：** {life_path}\n**旺運尾數：** {self_tails} | **木星幸運點：** {jupiter_tails}\n**旺衰：** {strength_label}（幫身占比 {_ratio:.0%}） | **喜用五行：** {'、'.join(favorable_elements)} (尾數 {favorable_tails})")
     
     st.markdown("---")
     st.markdown("### 💭 潛意識逼牌解碼 (選填)")
@@ -368,9 +390,8 @@ if generate_btn:
         score = 0
         tail = n % 10
         
-        # 維度一：統計機率 (Max 40)
-        score += min(20, (freq_data.get(n, 10) / 25) * 20)
-        score += min(20, (overdue_data.get(n, 0) / 30) * 20)
+        # 維度一：歷史熱度 (Max 30)；冷號不在此加分，由策略三專門捕捉，避免熱冷同時加分互相矛盾
+        score += min(30, (freq_data.get(n, 10) / 25) * 30)
         
         # 維度二：五行與九宮飛星 (Max 30)
         if tail in self_tails: score += 15
@@ -398,7 +419,7 @@ if generate_btn:
         is_bazi_lucky = (tail in self_tails) or (tail in favorable_tails) or (n == life_path) or (tail == life_path) or (sum(int(d) for d in str(n)) == life_path)
         
         if dream_nums_for_engine and n in dream_nums_for_engine:
-            score += 50  # 超級權重，強勢擠進前段班
+            score += 25  # 夢境加權（與其他維度同量級，不再壓過全部參數）
             if is_bazi_lucky:
                 resonance_nums.append(n)
             
@@ -423,13 +444,13 @@ if generate_btn:
     # 策略二：靈數共振組 (依據合參分數嚴格降冪排列)
     res_pool = [n for n in all_nums if n % 10 == life_path or n == life_path or sum(int(d) for d in str(n)) == life_path]
     res_pool_sorted = sorted(res_pool, key=lambda n: scores.get(n, 0), reverse=True)
-    strat_res = res_pool_sorted[:6]
+    strat_res = [n for n in res_pool_sorted if n not in top_6][:6]
     if len(strat_res) < 6:
         remaining_top = [x[0] for x in sorted_nums if x[0] not in strat_res]
         strat_res.extend(remaining_top[:6 - len(strat_res)])
         
     # 策略三：貴人生旺反轉組 (嚴格依據歷史遺漏值大到小排序，若冷度相同比分數)
-    cold_but_lucky = sorted([n for n in all_nums if n % 10 in mother_tails], key=lambda n: (overdue_data.get(n, 0), scores.get(n, 0)), reverse=True)
+    cold_but_lucky = sorted([n for n in all_nums if n % 10 in mother_tails and n not in top_6 and n not in strat_res], key=lambda n: (overdue_data.get(n, 0), scores.get(n, 0)), reverse=True)
     strat_cold = cold_but_lucky[:6]
     if len(strat_cold) < 6:
         remaining_cold = sorted([n for n in all_nums if n not in strat_cold], key=lambda n: (overdue_data.get(n, 0), scores.get(n, 0)), reverse=True)
@@ -452,14 +473,14 @@ if generate_btn:
 
     col1, col2 = st.columns([2, 1])
     with col1:
-        if resonance_nums:
+        if len(resonance_nums) >= 3:
             res_html = format_balls_html(resonance_nums, 'ball-red', zone2_final)
             st.markdown(f"""
             <div class='strategy-card' style='border: 2px solid #FFD700; background: linear-gradient(145deg, #2a1a00 0%, #1a0f00 100%); animation: pulse-gold 2s infinite;'>
                 <div class='strategy-title'>
                     <span style='color: #FFD700; font-size: 1.2em; font-weight: bold;'>🔥 天人合一！雙效共振大吉組</span>
                     <span style='color:#eeddcc; font-size:14px; display:block; margin-top:5px; line-height: 1.4;'>
-                        太神了！您的潛意識夢境與本命盤產生了極罕見的強烈共鳴！以下號碼既是您的夢牌，也是您的命盤大吉數，請務必把握！
+                        以下號碼同時是您的夢牌與命盤喜用尾數／靈數，屬娛樂參考。
                     </span>
                 </div>
                 {res_html}
@@ -480,7 +501,7 @@ if generate_btn:
     with col2:
         st.success(f"✅ {game_choice} 運算完畢")
         st.markdown(f"**參數庫狀態：** 雙區解耦成功")
-        st.info("🛡️ **核心聲明**：本系統已全面阻斷亂數生成 (RNG)。所有推薦號碼皆為 **100% 可被回溯的大數據與玄學參數疊加演算** 結果。")
+        st.info("🛡️ **核心聲明**：推薦號碼為歷史統計與命理參數的自創加權模型，僅供娛樂，不提高中獎機率。")
         st.markdown("---")
         z2_analysis = f"並依據您的靈魂共振頻率，精確鎖定第二區的關鍵獨頭號 **{zone2_final:02d}**。" if zone2_final else ""
 
@@ -494,7 +515,8 @@ if generate_btn:
     st.markdown("### 📜 專屬天機預測單 (Ticket of Destiny)")
 
     # 1. 嚴謹計算：真實當日五行與十神流勢
-    today = datetime.now()
+    from zoneinfo import ZoneInfo
+    today = datetime.now(ZoneInfo("Asia/Taipei")).replace(tzinfo=None)
     lunar_today = Solar.fromYmd(today.year, today.month, today.day).getLunar()
     today_ganzhi = lunar_today.getDayInGanZhi()
     t_stem, t_branch = today_ganzhi[0], today_ganzhi[1]
@@ -517,7 +539,7 @@ if generate_btn:
     
     # 判斷今日財運強弱給予建議
     if '財' in t_s_god or '財' in t_b_god or '食傷' in t_s_god or '食傷' in t_b_god:
-        daily_comment = "今日天地氣場與您命盤呈【生財】之象，直覺敏銳，宜果斷下注。"
+        daily_comment = "今日天地氣場與您命盤呈【生財】之象，可小額娛樂參考，勿超出預算。"
     elif '印' in t_s_god or '印' in t_b_god:
         daily_comment = "今日【印星】護體，偏財屬穩健型，建議優先參考系統的大數據策略一。"
     else:
@@ -557,115 +579,63 @@ if generate_btn:
         )
 
 # ==========================================
-# 4. 🔥 真金不怕火煉：歷史回測引擎 (Backtesting System)
+# 4. 歷史回測：彙總盲測對照隨機基準
 # ==========================================
 st.markdown("---")
-with st.expander("🔥 真金不怕火煉：歷史回測引擎", expanded=False):
-    st.markdown("透過時光倒流技術，退回至指定期數「之前」，僅使用當時的歷史大數據與您的專屬命理參數進行盲測，驗證系統演算法的真實命中率。")
+with st.expander("🔥 歷史回測：彙總盲測對照隨機基準", expanded=False):
+    st.markdown("逐期盲測最近 100 期：每一期只用該期之前 100 期的統計與您的命理參數算分選 6 碼，再對答案彙總，並與隨機選號基準對照。夢境參數不納入回測。")
 
     db_path = os.path.join(root_dir, 'lottery_data.db')
     if os.path.exists(db_path):
-        conn = sqlite3.connect(db_path)
-        test_table = "lotto" if "大樂透" in game_choice else "super_lotto"
-        
-        try:
-            # 讀取最近 50 期供回測選擇
-            test_df = pd.read_sql_query(f"SELECT * FROM {test_table} ORDER BY 期別 DESC LIMIT 50", conn)
-            
-            if not test_df.empty and len(test_df) > 10:
-                # 包含最新一期 (index 0) 讓使用者可以回測剛剛開獎的最新結果
-                test_subset = test_df.iloc[0:20]
-                display_options = [f"{row['日期']} (第 {row['期別']} 期)" for _, row in test_subset.iterrows()]
-                option_mapping = {f"{row['日期']} (第 {row['期別']} 期)": str(row['期別']) for _, row in test_subset.iterrows()}
-                
-                selected_display = st.selectbox("⏳ 選擇時光回測目標 (將隱藏該期與未來的數據進行盲測)：", display_options) 
-                target_issue = option_mapping[selected_display]
-                
-                if st.button("⚖️ 啟動盲測驗證", use_container_width=True):
-                    
-                    # 🎯 核心修復：為回測引擎補上缺失的球數與財星變數
-                    max_num = 49 if "大樂透" in game_choice else 38
-                    wealth_star_tail = get_current_wealth_tail()
-                    
-                    # 1. 切割時空：分離目標期與其過去的歷史數據
-                    target_idx = test_df[test_df['期別'].astype(str) == target_issue].index[0]
-                    target_data = test_df.iloc[target_idx]
-                    # 嚴格限制：只拿目標期「之前」的 30 期數據當作歷史
-                    history_data = test_df.iloc[target_idx + 1 : target_idx + 31] 
-                    
-                    num_cols = ['N1', 'N2', 'N3', 'N4', 'N5', 'N6']
-                    actual_nums = target_data[num_cols].values.tolist()
-                    
-                    # 2. 重新計算歷史環境 (假裝回到過去重新算頻率與遺漏)
-                    hist_all_nums = history_data[num_cols].values.flatten()
-                    hist_freq = pd.Series(hist_all_nums).value_counts().to_dict()
-                    
-                    hist_overdue = {}
-                    for n in range(1, max_num + 1):
-                        matches = history_data[history_data[num_cols].isin([n]).any(axis=1)].index
-                        if len(matches) > 0:
-                            hist_overdue[n] = int(matches.min() - (target_idx + 1))
-                        else:
-                            hist_overdue[n] = 30
-                            
-                    # 3. 啟動合參大腦：執行與主程式完全相同的權重演算法
-                    bt_scores = {}
-                    for n in range(1, max_num + 1):
-                        score = 0
-                        tail = n % 10
-                        score += min(20, (hist_freq.get(n, 0) / 15) * 20)
-                        score += min(20, (hist_overdue.get(n, 0) / 30) * 20)
-                        if tail in self_tails: score += 15
-                        elif tail in mother_tails: score += 10
-                        if tail == wealth_star_tail: score += 5
-                        if n == life_path or sum(int(d) for d in str(n)) == life_path or tail == life_path: 
-                            score += 20
-                        elif n % life_path == 0: 
-                            score += 10
-                            
-                        # 維度四：大師級盲測共振
-                        if tail in jupiter_tails or n in jupiter_tails: score += 10
-                        if tail in favorable_tails: score += 10
-                        
-                        bt_scores[n] = round(score, 1)
-
-                    # 擷取當時算出來的「策略一：天機獨尊組」前 6 碼
-                    bt_sorted = sorted(bt_scores.items(), key=lambda x: x[1], reverse=True)
-                    bt_top_6 = [x[0] for x in bt_sorted[:6]]
-                    
-                    # 4. 對答案與畫面渲染
-                    hits = set(bt_top_6).intersection(set(actual_nums))
-                    
-                    def render_bt_balls(nums, actuals):
-                        html = ""
-                        for n in sorted(nums):
-                            if n in actuals:
-                                # 命中時，球會放大並閃爍紅光
-                                html += f"<div class='ball ball-red' style='transform: scale(1.15); box-shadow: 0px 0px 12px #D32F2F; border: 2px solid #FFCDD2;'>{n:02d}</div>"
-                            else:
-                                # 沒命中時，球會變成灰色並半透明
-                                html += f"<div class='ball ball-gold' style='opacity: 0.35; filter: grayscale(100%);'>{n:02d}</div>"
-                        return html
-                    
-                    actual_html = "".join([f"<div class='ball ball-blue'>{n:02d}</div>" for n in sorted(actual_nums)])
-                    predict_html = render_bt_balls(bt_top_6, actual_nums)
-                    
-                    st.success(f"✅ 時光回測完畢！時空座標定錨於：【{target_issue}】期")
-                    col_a, col_b = st.columns(2)
-                    with col_a:
-                        st.markdown("**📌 當期真實開獎號碼：**")
-                        st.markdown(actual_html, unsafe_allow_html=True)
-                    with col_b:
-                        st.markdown("**🎯 系統盲測推薦 (策略一)：** *(亮紅色為成功命中)*")
-                        st.markdown(predict_html, unsafe_allow_html=True)
-                    
-                    st.info(f"**📊 數據報告：** 在嚴格遮蔽未來數據的盲測條件下，演算法第一區成功命中了 **{len(hits)}** 顆號碼！")
+        if st.button("⚖️ 啟動彙總盲測（最近 100 期）", use_container_width=True):
+            conn = sqlite3.connect(db_path)
+            test_table = "lotto" if "大樂透" in game_choice else "super_lotto"
+            max_num_bt = 49 if "大樂透" in game_choice else 38
+            try:
+                df_bt = pd.read_sql_query(f"SELECT * FROM {test_table} ORDER BY 期別 DESC LIMIT 220", conn)
+            finally:
+                conn.close()
+            num_cols = ['N1', 'N2', 'N3', 'N4', 'N5', 'N6']
+            if len(df_bt) < 120:
+                st.warning("資料不足 120 期，無法彙總回測。")
             else:
-                st.warning("資料庫資料量不足，無法執行回測，請等待資料庫累積更多期數。")
-        except Exception as e:
-            st.error(f"回測引擎讀取失敗，請確認資料庫格式。錯誤: {e}")
-        finally:
-            conn.close()
+                import random as _random
+                _rng = _random.Random(42)
+                hits_list, rand_hits, rows = [], [], []
+                wealth_tail_bt = get_current_wealth_tail()
+                for idx in range(100):
+                    target = df_bt.iloc[idx]
+                    hist = df_bt.iloc[idx + 1: idx + 101]
+                    actual = set(int(x) for x in target[num_cols].values.tolist())
+                    hist_nums = hist[num_cols].values.flatten()
+                    hist_freq = pd.Series(hist_nums).value_counts().to_dict()
+                    bt_scores = {}
+                    for n in range(1, max_num_bt + 1):
+                        tail = n % 10
+                        s = min(30, (hist_freq.get(n, 0) / 25) * 30)
+                        if tail in self_tails: s += 15
+                        elif tail in mother_tails: s += 10
+                        if tail == wealth_tail_bt: s += 5
+                        if n == life_path or sum(int(d) for d in str(n)) == life_path or tail == life_path:
+                            s += 20
+                        elif n % life_path == 0:
+                            s += 10
+                        if tail in jupiter_tails or n in jupiter_tails: s += 10
+                        if tail in favorable_tails: s += 10
+                        bt_scores[n] = s
+                    pick = [x[0] for x in sorted(bt_scores.items(), key=lambda kv: kv[1], reverse=True)[:6]]
+                    h = len(set(pick) & actual)
+                    hits_list.append(h)
+                    rand_hits.append(len(set(_rng.sample(range(1, max_num_bt + 1), 6)) & actual))
+                    if idx < 10:
+                        rows.append({"期別": str(target['期別']), "盲測選號": "、".join(f"{n:02d}" for n in sorted(pick)), "實際開獎": "、".join(f"{n:02d}" for n in sorted(actual)), "命中": h})
+                theory = 36 / max_num_bt
+                st.markdown(
+                    f"**彙總結果（100 期）**：合參策略一平均命中 **{sum(hits_list)/len(hits_list):.3f}** 碼，中 3 碼以上 {sum(1 for h in hits_list if h >= 3)} 期；"
+                    f"隨機基準平均命中 **{sum(rand_hits)/len(rand_hits):.3f}** 碼，中 3 碼以上 {sum(1 for h in rand_hits if h >= 3)} 期；"
+                    f"理論隨機平均 {theory:.3f} 碼。兩者接近即代表策略未贏過亂選，算牌價值在參與感。"
+                )
+                st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+                st.caption("回測方式：每期僅用開獎前 100 期統計，權重與主程式相同（不含夢境）；隨機基準以固定種子模擬，僅供對照。")
     else:
-        st.info("⚠️ 找不到 `lottery_data.db` 資料庫，回測引擎暫時封印。請先確保根目錄存在有效資料庫。")
-
+        st.info("⚠️ 找不到 `lottery_data.db` 資料庫，回測暫時無法執行。")
