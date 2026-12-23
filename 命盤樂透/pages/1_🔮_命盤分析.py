@@ -17,7 +17,6 @@ from lunar_python import Solar
 
 # 現在絕對找得到這兩個檔案了
 from ziwei import build_ziwei_chart
-from saju import calculate_saju
 import swisseph as swe
 import math
 import re

@@ -64,7 +64,7 @@ def fetch_official(year, month, endpoint, res_key, label, max_normal, max_specia
     url = (f'https://api.taiwanlottery.com/TLCAPIWeB/Lottery/{endpoint}'
            f'?period=&month={year}-{month:02d}&pageNum=1&pageSize=50')
     try:
-        response = requests.get(url, headers=HEADERS, timeout=15, verify=False)
+        response = requests.get(url, headers=HEADERS, timeout=15, verify=True)
         if response.status_code != 200:
             print(f"[{label}] 官方 API 回傳 HTTP {response.status_code}，改用備援來源。")
             return []

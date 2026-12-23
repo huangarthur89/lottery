@@ -458,7 +458,7 @@ def fetch_lotto_data(year, month):
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
     
     try:
-        response = requests.get(url, headers=headers, timeout=10, verify=False)
+        response = requests.get(url, headers=headers, timeout=10, verify=True)
         data = response.json()
         
         monthly_draws = []
@@ -493,57 +493,14 @@ def fetch_lotto_data(year, month):
         st.sidebar.error(f"抓取 {year}/{month} 失敗: {e}")
         return []
 
-# --- 側邊欄設定 (更新/補登資料庫) ---
-st.sidebar.header("🔄 更新/補登資料庫")
-
+# --- 側邊欄：資料狀態（每日 23:00 由排程自動更新，不開放訪客寫入） ---
+st.sidebar.header("🗄️ 資料狀態")
 db_df = load_from_db()
 if not db_df.empty:
-    db_max_date = db_df['日期'].max()
-    st.sidebar.success(f"目前資料庫最新日期：\n{db_max_date}")
-    # 預設起點設為最新日期（以便補齊），終點設為今天
-    default_start = db_max_date
+    st.sidebar.success(f"目前資料庫最新日期：\n{db_df['日期'].max()}")
 else:
-    st.sidebar.warning("資料庫目前為空，請先抓取資料。")
-    default_start = datetime.date(2026, 1, 1)
-
-start_date = st.sidebar.date_input("開始日期", value=default_start, min_value=datetime.date(2004, 1, 1), max_value=datetime.date.today())
-end_date = st.sidebar.date_input("結束日期", value=datetime.date.today(), min_value=datetime.date(2004, 1, 1), max_value=datetime.date.today())
-
-if st.sidebar.button("🚀 開始抓取並寫入資料庫"):
-    if start_date > end_date:
-        st.sidebar.error("錯誤：開始日期不可晚於結束日期")
-    else:
-        query_months = []
-        curr = start_date.replace(day=1)
-        while curr <= end_date:
-            query_months.append((curr.year, curr.month))
-            if curr.month == 12:
-                curr = curr.replace(year=curr.year + 1, month=1)
-            else:
-                curr = curr.replace(month=curr.month + 1)
-        
-        all_results = []
-        progress_bar = st.sidebar.progress(0)
-        status_text = st.sidebar.empty()
-        
-        for i, (y, m) in enumerate(query_months):
-            status_text.text(f"正在抓取 {y} 年 {m} 月...")
-            month_data = fetch_lotto_data(y, m)
-            all_results.extend(month_data)
-            progress_bar.progress((i + 1) / len(query_months))
-            time.sleep(0.5) 
-            
-        new_df = pd.DataFrame(all_results)
-        if not new_df.empty:
-            # 確保只寫入位於選擇區間內的資料 (避免月初月底誤差)
-            new_df = new_df[(new_df['日期'] >= start_date) & (new_df['日期'] <= end_date)]
-            save_to_db(new_df)
-            status_text.success("🎉 成功抓取並更新資料庫！")
-            time.sleep(1)
-            st.rerun() # 重新整理頁面以載入最新資料
-        else:
-            status_text.warning("該區間內沒有抓到任何新資料。")
-
+    st.sidebar.warning("資料庫目前為空。")
+st.sidebar.caption("資料由每日 23:00 排程自動抓取更新。")
 
 # --- 策略回測（walk-forward）：每期只用開獎前資料產生預測，再對當期結果 ---
 @st.cache_data(show_spinner=False)
@@ -2012,4 +1969,4 @@ if not full_df.empty:
     st.download_button("📥 下載完整 Excel/CSV 檔案", csv, "lotto_analysis.csv", "text/csv")
     
 else:
-    st.info("👈 資料庫目前沒有資料，請先在左側選單選擇日期區間，並點擊『開始抓取並寫入資料庫』。")
+    st.info("👈 資料庫目前沒有資料，資料由每日排程自動更新，請稍後再來。")
