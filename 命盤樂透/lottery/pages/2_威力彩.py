@@ -1273,6 +1273,7 @@ if not full_df.empty:
         # --- 首頁版 夢境解碼 ---
         st.markdown("### 🌙 夢境解碼預測 (逼牌專區)")
         dream_text = st.text_area("請簡述您最近的夢境 (例如：我夢到一隻大黑狗在追我，後來跳進水裡...)：", height=100, key="dream_text_input")
+        st.caption("輸入完請按 Ctrl+Enter（或點輸入框外）套用，再按下方解析按鈕。")
 
         # ✨ 夢境專屬：加入生辰八字微調開關 (加入 key 避免與自選號碼衝突)
         use_bazi_dream = st.checkbox("🔮 引入做夢者的生辰八字（五行磁場加權驗證）", key="dream_bazi")
@@ -1593,8 +1594,7 @@ if not full_df.empty:
         from dream_dict import dream_database, analyze_dream_text
 
         if not dream_text:
-            st.warning("請先輸入您的夢境內容！")
-            st.stop()
+            st.info("輸入夢境後按 Ctrl+Enter（或點輸入框外）套用，下方會即時解析。")
         else:
             dream_analysis = analyze_dream_text(dream_text, max_num=38, include_resonance=True)
             dream_nums = dream_analysis["numbers"]
