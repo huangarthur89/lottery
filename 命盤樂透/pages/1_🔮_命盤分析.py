@@ -465,7 +465,7 @@ if "astro_inputs" in st.session_state:
                 <div class="center-text">
                     <div class="center-grid">
                         <div class="center-label">姓名：</div><div class="center-value">{name}</div>
-                        <div class="center-label">現在歲：</div><div class="center-value">{max(0, current_year - b_date.year)}</div>
+                        <div class="center-label">歲數：</div><div class="center-value" style="grid-column: span 3;">虛歲 {max(1, current_year - b_date.year + 1)} 歲・實歲 {max(0, current_year - b_date.year - ((datetime.now().month, datetime.now().day) < (b_date.month, b_date.day)))} 歲</div>
                         <div class="center-label">命造：</div><div class="center-value">{gender}</div>
                         <div class="center-label">生肖：</div><div class="center-value">{lunar.getYearShengXiao()}</div>
                         <div class="center-label">陽曆：</div><div class="center-value" style="grid-column: span 3;">{b_date.strftime('%Y年%m月%d日')} {time_display}</div>
@@ -584,17 +584,17 @@ if "astro_inputs" in st.session_state:
         y_shishen_gan = tr_shishen(eight_char.getYearShiShenGan())
         m_shishen_gan = tr_shishen(eight_char.getMonthShiShenGan())
         d_shishen_gan = "日主"
-        t_shishen_gan = tr_shishen(eight_char.getTimeShiShenGan()) if "精確" in time_mode else "--"
+        t_shishen_gan = tr_shishen(eight_char.getTimeShiShenGan()) if has_known_time else "--"
 
         y_shishen_zhi = "<br>".join([tr_shishen(s) for s in eight_char.getYearShiShenZhi()])
         m_shishen_zhi = "<br>".join([tr_shishen(s) for s in eight_char.getMonthShiShenZhi()])
         d_shishen_zhi = "<br>".join([tr_shishen(s) for s in eight_char.getDayShiShenZhi()])
-        t_shishen_zhi = "<br>".join([tr_shishen(s) for s in eight_char.getTimeShiShenZhi()]) if "精確" in time_mode else "--"
+        t_shishen_zhi = "<br>".join([tr_shishen(s) for s in eight_char.getTimeShiShenZhi()]) if has_known_time else "--"
         
         y_hide = "<br>".join(eight_char.getYearHideGan())
         m_hide = "<br>".join(eight_char.getMonthHideGan())
         d_hide = "<br>".join(eight_char.getDayHideGan())
-        t_hide = "<br>".join(eight_char.getTimeHideGan()) if "精確" in time_mode else "--"
+        t_hide = "<br>".join(eight_char.getTimeHideGan()) if has_known_time else "--"
 
         bazi_html = f'''
         <div style="max-width: 1400px; margin: 40px auto; text-align: center; font-family: 'MingLiU', 'PMingLiU', 'Noto Serif TC', serif; background-color: #FAFAFA; border: 2px solid #ccc; border-radius: 8px; padding: 20px;">
@@ -608,10 +608,10 @@ if "astro_inputs" in st.session_state:
                     <td style="padding: 10px;">{t_shishen_gan}</td><td style="padding: 10px;">{d_shishen_gan}</td><td style="padding: 10px;">{m_shishen_gan}</td><td style="padding: 10px;">{y_shishen_gan}</td>
                 </tr>
                 <tr style="font-size: 38px; font-weight: bold; color: #D32F2F;">
-                    <td style="padding: 10px;">{eight_char.getTimeGan() if "精確" in time_mode else "？"}</td><td style="padding: 10px;">{eight_char.getDayGan()}</td><td style="padding: 10px;">{eight_char.getMonthGan()}</td><td style="padding: 10px;">{eight_char.getYearGan()}</td>
+                    <td style="padding: 10px;">{eight_char.getTimeGan() if has_known_time else "？"}</td><td style="padding: 10px;">{eight_char.getDayGan()}</td><td style="padding: 10px;">{eight_char.getMonthGan()}</td><td style="padding: 10px;">{eight_char.getYearGan()}</td>
                 </tr>
                 <tr style="font-size: 38px; font-weight: bold; color: #1976D2; border-bottom: 2px solid #ccc;">
-                    <td style="padding: 10px;">{eight_char.getTimeZhi() if "精確" in time_mode else "？"}</td><td style="padding: 10px;">{eight_char.getDayZhi()}</td><td style="padding: 10px;">{eight_char.getMonthZhi()}</td><td style="padding: 10px;">{eight_char.getYearZhi()}</td>
+                    <td style="padding: 10px;">{eight_char.getTimeZhi() if has_known_time else "？"}</td><td style="padding: 10px;">{eight_char.getDayZhi()}</td><td style="padding: 10px;">{eight_char.getMonthZhi()}</td><td style="padding: 10px;">{eight_char.getYearZhi()}</td>
                 </tr>
                 <tr style="font-size: 20px; color: #E65100; vertical-align: top; font-weight: bold;">
                     <td style="padding: 15px 10px 5px 10px;">{t_hide}</td><td style="padding: 15px 10px 5px 10px;">{d_hide}</td><td style="padding: 15px 10px 5px 10px;">{m_hide}</td><td style="padding: 15px 10px 5px 10px;">{y_hide}</td>
@@ -691,7 +691,7 @@ if "astro_inputs" in st.session_state:
         <div class="astro-container">
             <div class="astro-card"><div class="astro-title">☀️ 太陽 (外在意志)</div><div class="astro-value">{astro_data['sun']}</div><div class="astro-element" style="background-color: #B71C1C;">{astro_data['sun_element']}特質</div><div style="font-size:16px; color:#666; margin-top:8px;">黃經 {astro_data['sun_deg']:.2f}°</div></div>
             <div class="astro-card"><div class="astro-title">🌙 月亮 (潛意識)</div><div class="astro-value">{astro_data['moon']}</div><div class="astro-element" style="background-color: #0D47A1;">情緒與安全感</div><div style="font-size:16px; color:#666; margin-top:8px;">黃經 {astro_data['moon_deg']:.2f}°{moon_disclaimer}</div></div>
-            <div class="astro-card"><div class="astro-title">✨ 上升 (社會人格)</div><div class="astro-value">{astro_data['asc'] if "精確" in time_mode else "--"}</div><div class="astro-element" style="background-color: #FBC02D; color:#000;">{ "面具與舵手" if "精確" in time_mode else "需精準時間" }</div><div style="font-size:16px; color:#666; margin-top:8px;">{f"黃經 {astro_data['asc_deg']:.2f}°" if "精確" in time_mode else "無法計算"}</div></div>
+            <div class="astro-card"><div class="astro-title">✨ 上升 (社會人格)</div><div class="astro-value">{astro_data['asc'] if has_known_time else "--"}</div><div class="astro-element" style="background-color: #FBC02D; color:#000;">{ "面具與舵手" if is_exact_time else ("時辰中點估算" if has_known_time else "需精準時間") }</div><div style="font-size:16px; color:#666; margin-top:8px;">{f"黃經 {astro_data['asc_deg']:.2f}°" + ("" if is_exact_time else "（估算）") if has_known_time else "無法計算"}</div></div>
             <div class="astro-card" style="box-shadow: 3px 3px 0px #4A148C;"><div class="astro-title">🔢 生命靈數</div><div class="astro-value">{life_path_num}</div><div class="astro-element" style="background-color: #4A148C;">{lp_title}</div><div style="font-size:16px; color:#666; margin-top:8px; line-height:1.4;">{lp_desc}</div></div>
         </div>
         <div class="astro-container">
@@ -711,7 +711,7 @@ if "astro_inputs" in st.session_state:
         }
         sun_ele = zodiac_elements.get(astro_data['sun'], "未知")
         moon_ele = zodiac_elements.get(astro_data['moon'], "未知")
-        asc_ele = zodiac_elements.get(astro_data['asc'], "未知") if "精確" in time_mode else "未知"
+        asc_ele = zodiac_elements.get(astro_data['asc'], "未知") if has_known_time else "未知"
         
         elements = [sun_ele, moon_ele]
         if asc_ele != "未知": elements.append(asc_ele)
