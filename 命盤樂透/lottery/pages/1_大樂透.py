@@ -1231,7 +1231,7 @@ if not full_df.empty:
             # --- 首頁版 夢境解碼 ---
             st.markdown("### 🌙 夢境解碼預測 (逼牌專區)")
             dream_text = st.text_area("請簡述您最近的夢境 (例如：我夢到一隻大黑狗在追我，後來跳進水裡...)：", height=100, key="dream_text_input")
-            st.caption("輸入完直接按下方按鈕，就會解析夢境並產生推薦號碼。")
+            st.caption("輸入完直接按下方按鈕，就會解析夢境並產生推薦號碼。（夢境字典 417 條）")
 
             # ✨ 夢境專屬：加入生辰八字微調開關 (加入 key 避免與自選號碼衝突)
             use_bazi_dream = st.checkbox("🔮 引入做夢者的生辰八字（五行磁場加權驗證）", key="dream_bazi")
