@@ -1161,6 +1161,52 @@ if "astro_inputs" in st.session_state:
         with st.expander(f"星座行運：木星{_jup_sign}、土星{_sat_sign}", expanded=False):
             st.markdown(f"{_ty} 年中木星在 **{_jup_sign}**、土星在 **{_sat_sign}**（Swiss Ephemeris 計算）。與本命盤相位：{'；'.join(_asp) if _asp else '年中位置與本命太陽、月亮、上升無 6° 內主要相位'}。木星主擴張機會、土星主責任考驗；行星整年移動，相位會在年中前後進出容許度，此處以年中位置為代表。")
 
+        # 分享卡（不含出生日期、時間、城市）
+        try:
+            import io as _io, glob as _glob
+            from PIL import Image as _Image, ImageDraw as _Draw, ImageFont as _Font
+            _font_path = next(iter(sorted(_glob.glob('/usr/share/fonts/**/Noto*TC*.otf', recursive=True) + _glob.glob('/usr/share/fonts/**/Noto*CJK*.ttc', recursive=True) + _glob.glob('/usr/share/fonts/**/Noto*TC*.ttf', recursive=True))), None)
+            if _font_path:
+                def _f(_size):
+                    return _Font.truetype(_font_path, _size)
+                _img = _Image.new('RGB', (1080, 1350), (13, 16, 32))
+                _d = _Draw.Draw(_img)
+                _gold, _white, _gray = (212, 175, 55), (245, 245, 245), (170, 175, 195)
+                _d.rounded_rectangle([30, 30, 1050, 1320], radius=36, outline=_gold, width=3)
+                def _center(_y, _text, _size, _color):
+                    _w = _d.textlength(_text, font=_f(_size))
+                    _d.text(((1080 - _w) / 2, _y), _text, font=_f(_size), fill=_color)
+                _center(80, '天 機 合 參', 44, _gold)
+                _center(150, f'{_ty} {_tgz}年', 96, _white)
+                _center(270, '個人化流年總覽', 52, (240, 225, 190))
+                _center(345, '不顯示出生日期與時間', 32, _gray)
+                _d.line([180, 420, 900, 420], fill=_gold, width=2)
+                _lu = next((s for s in _sihua_lines if '化祿' in s), '')
+                _ji = next((s for s in _sihua_lines if '化忌' in s), '')
+                _cards = [
+                    ('紫微流年', f"流年命宮入{_tbranch}宮（{str(_fp.get('宮位','')).replace('【身】','')}）", f'{_lu}・{_ji}'),
+                    ('八字流年', f'{_tgz}對日主{d_st}為{_tengod(d_st, _tstem)}', '；'.join(_hits[:3]) if _hits else '無沖合刑害破直接引動'),
+                    ('生肖太歲', f'屬{_zodiac[y_br]}遇{_zodiac[_tbranch]}年', ('、'.join(_rel) if _rel else '無值沖刑害破') + '（只看年支為粗分）'),
+                    ('星座行運', f'木星{_jup_sign}・土星{_sat_sign}', '；'.join(_asp[:2]) if _asp else '年中無主要相位'),
+                ]
+                _y = 460
+                for _title, _main, _sub in _cards:
+                    _d.rounded_rectangle([110, _y, 970, _y + 150], radius=24, fill=(24, 28, 48), outline=(90, 80, 50), width=2)
+                    _d.text((150, _y + 18), _title, font=_f(40), fill=_gold)
+                    _d.text((150, _y + 68), _main[:26], font=_f(38), fill=_white)
+                    _d.text((150, _y + 112), _sub[:34], font=_f(28), fill=_gray)
+                    _y += 175
+                _center(1180, f'輸入你的生辰，產生專屬 {_ty} 總覽', 36, (240, 225, 190))
+                _center(1235, 'lottery-lelrv8reghrhsefkhwzjyc.streamlit.app', 26, _gray)
+                _center(1280, '命盤解讀僅供娛樂與自我探索參考', 26, _gray)
+                _buf = _io.BytesIO()
+                _img.save(_buf, format='PNG')
+                st.download_button('📥 下載分享卡（不含出生日期時間）', data=_buf.getvalue(), file_name=f'{_ty}流年總覽分享卡.png', mime='image/png')
+            else:
+                st.caption('分享卡字型載入中，請稍後重新整理再試。')
+        except Exception:
+            st.caption('分享卡產生失敗，請稍後再試。')
+
         # ==========================================
         # 9. 專題問答（事業、感情、家庭、財運、健康）
         # ==========================================
