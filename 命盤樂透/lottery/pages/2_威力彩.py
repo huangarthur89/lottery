@@ -1270,173 +1270,181 @@ if not full_df.empty:
                 del st.session_state['super_custom_res']
                 st.rerun()
                 
-        # --- 首頁版 夢境解碼 ---
-        st.markdown("### 🌙 夢境解碼預測 (逼牌專區)")
-        with st.form("dream_form"):
-            dream_text = st.text_area("請簡述您最近的夢境 (例如：我夢到一隻大黑狗在追我，後來跳進水裡...)：", height=100, key="dream_text_input")
-            st.caption("輸入完直接按下方按鈕，就會解析夢境並產生推薦號碼。")
+        @st.fragment
+        def _dream_section():
+            # --- 首頁版 夢境解碼 ---
+            st.markdown("### 🌙 夢境解碼預測 (逼牌專區)")
+            with st.form("dream_form"):
+                dream_text = st.text_area("請簡述您最近的夢境 (例如：我夢到一隻大黑狗在追我，後來跳進水裡...)：", height=100, key="dream_text_input")
+                st.caption("輸入完直接按下方按鈕，就會解析夢境並產生推薦號碼。")
 
-            # ✨ 夢境專屬：加入生辰八字微調開關 (加入 key 避免與自選號碼衝突)
-            use_bazi_dream = st.checkbox("🔮 引入做夢者的生辰八字（五行磁場加權驗證）", key="dream_bazi")
+                # ✨ 夢境專屬：加入生辰八字微調開關 (加入 key 避免與自選號碼衝突)
+                use_bazi_dream = st.checkbox("🔮 引入做夢者的生辰八字（五行磁場加權驗證）", key="dream_bazi")
         
-            bazi_lucky_pool_dream = []
-            bazi_info_str_dream = ""
+                bazi_lucky_pool_dream = []
+                bazi_info_str_dream = ""
         
-            if use_bazi_dream:
-                b_col1, b_col2 = st.columns(2)
-                with b_col1:
-                    b_date_dream = st.date_input("出生公曆日期：", value=datetime.date(1990, 1, 1), min_value=datetime.date(1900, 1, 1), max_value=datetime.date.today(), key="dream_date")
-                with b_col2:
-                    b_hour_dream = st.selectbox("出生時辰：", ["子時 (23-01)", "丑時 (01-03)", "寅時 (03-05)", "卯時 (05-07)", "辰時 (07-09)", "巳時 (09-11)", "午時 (11-13)", "未時 (13-15)", "申時 (15-17)", "酉時 (17-19)", "戌時 (19-21)", "亥時 (21-23)"], key="dream_hour")
+                if use_bazi_dream:
+                    b_col1, b_col2 = st.columns(2)
+                    with b_col1:
+                        b_date_dream = st.date_input("出生公曆日期：", value=datetime.date(1990, 1, 1), min_value=datetime.date(1900, 1, 1), max_value=datetime.date.today(), key="dream_date")
+                    with b_col2:
+                        b_hour_dream = st.selectbox("出生時辰：", ["子時 (23-01)", "丑時 (01-03)", "寅時 (03-05)", "卯時 (05-07)", "辰時 (07-09)", "巳時 (09-11)", "午時 (11-13)", "未時 (13-15)", "申時 (15-17)", "酉時 (17-19)", "戌時 (19-21)", "亥時 (21-23)"], key="dream_hour")
             
-                # 算出生辰五行開運號碼池 (呼叫最上方的核心引擎)
-                bazi_lucky_pool_dream, bazi_info_str_dream = calculate_bazi_lucky_nums(b_date_dream, b_hour_dream, pool_size=38) # 威力彩記得改 38
-                st.caption(f"🧬 解析成功：做夢者的本命為 **{bazi_info_str_dream}**")
+                    # 算出生辰五行開運號碼池 (呼叫最上方的核心引擎)
+                    bazi_lucky_pool_dream, bazi_info_str_dream = calculate_bazi_lucky_nums(b_date_dream, b_hour_dream, pool_size=38) # 威力彩記得改 38
+                    st.caption(f"🧬 解析成功：做夢者的本命為 **{bazi_info_str_dream}**")
 
-            if st.form_submit_button("🔮 夢境解析並產生推薦號碼"):
-                # 🌟 豪華擴充版：台灣民間樂透解夢與逼牌大辭典 (超過 250+ 關鍵字)
-                import sys
-                from pathlib import Path
-                sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-                from dream_dict import dream_database, analyze_dream_text
-
-                if not dream_text:
-                    st.warning("請先輸入您的夢境內容！")
-                    st.stop()
-                else:
-                    dream_analysis = analyze_dream_text(dream_text, max_num=38, include_resonance=True)
-                    dream_nums = dream_analysis["numbers"]
-                    keywords = dream_analysis["keywords"]
-                    matched_descs = dream_analysis["matched_descs"]
-                    code_hits = dream_analysis["code_hits"]
-                
-                    st.success(f"🔍 **捕捉到夢境關鍵字**： {', '.join(keywords) if keywords else '無 (將完全依賴大數據預測)'}")
-                    if matched_descs:
-                        st.markdown("### 📖 夢境深度解析")
-                        for d in matched_descs:
-                            st.markdown(f"> 💡 {d}")
-
-                        st.write(f"💭 **字典初始轉化號碼**： {sorted(dream_analysis['base_numbers'])}")
-                        if dream_analysis.get("code_numbers"):
-                            st.write(f"🔢 **夢境密碼轉化號碼**： {sorted(dream_analysis['code_numbers'])}")
-                        if dream_analysis.get("resonance_numbers"):
-                            st.write(f"🪞 **鏡像/合數/尾數延伸**： {sorted(dream_analysis['resonance_numbers'])}")
-                        if code_hits:
-                            st.markdown("### 🧩 夢境密碼規則")
-                            for hit in code_hits[:8]:
-                                nums_text = ", ".join(str(n).zfill(2) for n in hit["nums"][:18])
-                                st.markdown(f"- **{hit['label']}**：{nums_text}｜{hit['reason']}")
-
-                    # 2. 取得大數據頻率做為 AI 評分基準
+                if st.form_submit_button("🔮 夢境解析並產生推薦號碼"):
+                    # 🌟 豪華擴充版：台灣民間樂透解夢與逼牌大辭典 (超過 250+ 關鍵字)
+                    import sys
+                    from pathlib import Path
+                    for _p in Path(__file__).resolve().parents:
+                        sys.path.insert(0, str(_p))
                     try:
-                        conn = sqlite3.connect(DB_PATH)
-                        df_hist = pd.read_sql('SELECT * FROM super_lotto ORDER BY 期別 DESC', conn) # 威力彩記得改 super_lotto
-                        conn.close()
-                        all_hist_nums = df_hist[['N1', 'N2', 'N3', 'N4', 'N5', 'N6']].values.flatten()
-                        freq_map = Counter(all_hist_nums)
-                    except:
-                        df_hist = pd.DataFrame()
-                        all_hist_nums = []
-                        freq_map = {n: 0 for n in range(1, 39)}
+                        from dream_dict import dream_database, analyze_dream_text
+                    except Exception as _e:
+                        st.error(f"夢境字典載入失敗：{_e}")
+                        st.stop()
 
-                    # 3. AI 診斷：評估夢境號碼的強度
-                    dream_scores = {}
-                    dream_source_scores = dream_analysis.get("scores", {})
-                    for n in dream_nums:
-                        score = freq_map.get(n, 0) + dream_source_scores.get(n, 0)
-                        if use_bazi_dream and bazi_lucky_pool_dream and n in bazi_lucky_pool_dream:
-                            score += 1000  # 🌟 八字相符給予絕對高分加權
-                        dream_scores[n] = score
-
-                    # 依照分數高低排序 (強到弱)
-                    sorted_dream_nums = sorted(dream_scores.keys(), key=lambda x: dream_scores[x], reverse=True)
-
-                    # 4. 觸發「微調突變」機制 (汰弱留強)
-                    kept_nums = sorted_dream_nums
-                    dropped_nums = []
-                
-                    # 若夢境轉出的號碼很多，強制剔除最弱的，並至少留一個空位給 AI 補強勢號
-                    if len(sorted_dream_nums) >= 6:
-                        keep_len = 5 
-                        kept_nums = sorted_dream_nums[:keep_len]
-                        dropped_nums = sorted_dream_nums[keep_len:]
-                    elif len(sorted_dream_nums) == 5:
-                        keep_len = 4
-                        kept_nums = sorted_dream_nums[:keep_len]
-                        dropped_nums = sorted_dream_nums[keep_len:]
-
-                    final_base = list(kept_nums)
-
-                    # 5. 決定 AI 補號的候選池
-                    if use_bazi_dream and bazi_lucky_pool_dream:
-                        # 八字開啟：優先從符合五行、且歷史熱門的號碼挑選
-                        candidate_pool = [n for n in bazi_lucky_pool_dream if n not in final_base]
-                        candidate_pool = sorted(candidate_pool, key=lambda x: freq_map.get(x, 0), reverse=True)
+                    if not dream_text:
+                        st.warning("請先輸入您的夢境內容！")
+                        st.stop()
                     else:
-                        # 八字未開啟：拿歷史大熱門補號
-                        candidate_pool = [n for n, c in Counter(all_hist_nums).most_common(38) if n not in final_base]
+                        dream_analysis = analyze_dream_text(dream_text, max_num=38, include_resonance=True)
+                        dream_nums = dream_analysis["numbers"]
+                        keywords = dream_analysis["keywords"]
+                        matched_descs = dream_analysis["matched_descs"]
+                        code_hits = dream_analysis["code_hits"]
+                
+                        st.success(f"🔍 **捕捉到夢境關鍵字**： {', '.join(keywords) if keywords else '無 (將完全依賴大數據預測)'}")
+                        if matched_descs:
+                            st.markdown("### 📖 夢境深度解析")
+                            for d in matched_descs:
+                                st.markdown(f"> 💡 {d}")
 
-                    # 6. 補足 6 顆球
-                    ai_added_nums = []
-                    while len(final_base) < 6:
-                        if candidate_pool:
-                            new_num = candidate_pool.pop(0)
-                            final_base.append(new_num)
-                            ai_added_nums.append(new_num)
+                            st.write(f"💭 **字典初始轉化號碼**： {sorted(dream_analysis['base_numbers'])}")
+                            if dream_analysis.get("code_numbers"):
+                                st.write(f"🔢 **夢境密碼轉化號碼**： {sorted(dream_analysis['code_numbers'])}")
+                            if dream_analysis.get("resonance_numbers"):
+                                st.write(f"🪞 **鏡像/合數/尾數延伸**： {sorted(dream_analysis['resonance_numbers'])}")
+                            if code_hits:
+                                st.markdown("### 🧩 夢境密碼規則")
+                                for hit in code_hits[:8]:
+                                    nums_text = ", ".join(str(n).zfill(2) for n in hit["nums"][:18])
+                                    st.markdown(f"- **{hit['label']}**：{nums_text}｜{hit['reason']}")
+
+                        # 2. 取得大數據頻率做為 AI 評分基準
+                        try:
+                            conn = sqlite3.connect(DB_PATH)
+                            df_hist = pd.read_sql('SELECT * FROM super_lotto ORDER BY 期別 DESC', conn) # 威力彩記得改 super_lotto
+                            conn.close()
+                            all_hist_nums = df_hist[['N1', 'N2', 'N3', 'N4', 'N5', 'N6']].values.flatten()
+                            freq_map = Counter(all_hist_nums)
+                        except:
+                            df_hist = pd.DataFrame()
+                            all_hist_nums = []
+                            freq_map = {n: 0 for n in range(1, 39)}
+
+                        # 3. AI 診斷：評估夢境號碼的強度
+                        dream_scores = {}
+                        dream_source_scores = dream_analysis.get("scores", {})
+                        for n in dream_nums:
+                            score = freq_map.get(n, 0) + dream_source_scores.get(n, 0)
+                            if use_bazi_dream and bazi_lucky_pool_dream and n in bazi_lucky_pool_dream:
+                                score += 1000  # 🌟 八字相符給予絕對高分加權
+                            dream_scores[n] = score
+
+                        # 依照分數高低排序 (強到弱)
+                        sorted_dream_nums = sorted(dream_scores.keys(), key=lambda x: dream_scores[x], reverse=True)
+
+                        # 4. 觸發「微調突變」機制 (汰弱留強)
+                        kept_nums = sorted_dream_nums
+                        dropped_nums = []
+                
+                        # 若夢境轉出的號碼很多，強制剔除最弱的，並至少留一個空位給 AI 補強勢號
+                        if len(sorted_dream_nums) >= 6:
+                            keep_len = 5 
+                            kept_nums = sorted_dream_nums[:keep_len]
+                            dropped_nums = sorted_dream_nums[keep_len:]
+                        elif len(sorted_dream_nums) == 5:
+                            keep_len = 4
+                            kept_nums = sorted_dream_nums[:keep_len]
+                            dropped_nums = sorted_dream_nums[keep_len:]
+
+                        final_base = list(kept_nums)
+
+                        # 5. 決定 AI 補號的候選池
+                        if use_bazi_dream and bazi_lucky_pool_dream:
+                            # 八字開啟：優先從符合五行、且歷史熱門的號碼挑選
+                            candidate_pool = [n for n in bazi_lucky_pool_dream if n not in final_base]
+                            candidate_pool = sorted(candidate_pool, key=lambda x: freq_map.get(x, 0), reverse=True)
                         else:
-                            r_n = next(n for n in range(1, 39) if n not in final_base)
-                            if r_n not in final_base:
-                                final_base.append(r_n)
-                                ai_added_nums.append(r_n)
+                            # 八字未開啟：拿歷史大熱門補號
+                            candidate_pool = [n for n, c in Counter(all_hist_nums).most_common(38) if n not in final_base]
 
-                    final_base = sorted(final_base)
+                        # 6. 補足 6 顆球
+                        ai_added_nums = []
+                        while len(final_base) < 6:
+                            if candidate_pool:
+                                new_num = candidate_pool.pop(0)
+                                final_base.append(new_num)
+                                ai_added_nums.append(new_num)
+                            else:
+                                r_n = next(n for n in range(1, 39) if n not in final_base)
+                                if r_n not in final_base:
+                                    final_base.append(r_n)
+                                    ai_added_nums.append(r_n)
+
+                        final_base = sorted(final_base)
                 
-                    # 7. 特別號生成邏輯
-                    if use_bazi_dream and bazi_lucky_pool_dream:
-                        special_num = _top_special_from_df(df_hist if 'df_hist' in locals() else pd.DataFrame(), 8)
-                    else:
-                        special_num = _top_special_from_df(df_hist if 'df_hist' in locals() else pd.DataFrame(), 8)
+                        # 7. 特別號生成邏輯
+                        if use_bazi_dream and bazi_lucky_pool_dream:
+                            special_num = _top_special_from_df(df_hist if 'df_hist' in locals() else pd.DataFrame(), 8)
+                        else:
+                            special_num = _top_special_from_df(df_hist if 'df_hist' in locals() else pd.DataFrame(), 8)
 
-                # ==========================================
-                # 儲存結果至 Session State (防護罩機制)
-                # ==========================================
-                st.session_state['super_dream_res'] = {
-                    'dropped_nums': dropped_nums,
-                    'ai_added_nums': ai_added_nums,
-                    'final_base': final_base,
-                    'special_num': special_num,
-                    'use_bazi_dream': use_bazi_dream,
-                    'bazi_info_str_dream': bazi_info_str_dream if use_bazi_dream else ""
-                }
+                    # ==========================================
+                    # 儲存結果至 Session State (防護罩機制)
+                    # ==========================================
+                    st.session_state['super_dream_res'] = {
+                        'dropped_nums': dropped_nums,
+                        'ai_added_nums': ai_added_nums,
+                        'final_base': final_base,
+                        'special_num': special_num,
+                        'use_bazi_dream': use_bazi_dream,
+                        'bazi_info_str_dream': bazi_info_str_dream if use_bazi_dream else ""
+                    }
 
-        # ==========================================
-        # 輸出診斷報告與最終推薦 (獨立顯示區，不受重新整理影響)
-        # ==========================================
-        if st.session_state.get('super_dream_res'):
-            res = st.session_state['super_dream_res']
-            if res['dropped_nums']:
-                drop_str = "、".join([str(n).zfill(2) for n in sorted(res['dropped_nums'])])
-                st.warning(f"🛠️ **AI 汰弱留強**：夢境解碼出的號碼 `{drop_str}` 近期動能較弱或與五行相剋，已被 AI 無情剔除。")
-            if res['ai_added_nums']:
-                add_str = "、".join([str(n).zfill(2) for n in sorted(res['ai_added_nums'])])
-                bazi_text = '與您的八字五行' if res['use_bazi_dream'] else ''
-                st.info(f"✨ **AI 智能補牌**：結合大數據{bazi_text}，為您補上強勢號碼 `{add_str}`！")
+            # ==========================================
+            # 輸出診斷報告與最終推薦 (獨立顯示區，不受重新整理影響)
+            # ==========================================
+            if st.session_state.get('super_dream_res'):
+                res = st.session_state['super_dream_res']
+                if res['dropped_nums']:
+                    drop_str = "、".join([str(n).zfill(2) for n in sorted(res['dropped_nums'])])
+                    st.warning(f"🛠️ **AI 汰弱留強**：夢境解碼出的號碼 `{drop_str}` 近期動能較弱或與五行相剋，已被 AI 無情剔除。")
+                if res['ai_added_nums']:
+                    add_str = "、".join([str(n).zfill(2) for n in sorted(res['ai_added_nums'])])
+                    bazi_text = '與您的八字五行' if res['use_bazi_dream'] else ''
+                    st.info(f"✨ **AI 智能補牌**：結合大數據{bazi_text}，為您補上強勢號碼 `{add_str}`！")
         
-            def format_ball_d(n):
-                return f"<span style='font-size: 20px; font-weight:bold; background-color:#F0F2F6; padding: 4px 10px; border-radius: 50%; margin-right: 5px;'>{str(n).zfill(2)}</span>"
-            def format_sp_ball_d(n):
-                return f"<span style='color:#FFFFFF; font-size: 20px; font-weight:bold; background-color:#FF4B4B; padding: 4px 10px; border-radius: 50%; margin-right: 5px;'>{str(n).zfill(2)}</span>"
+                def format_ball_d(n):
+                    return f"<span style='font-size: 20px; font-weight:bold; background-color:#F0F2F6; padding: 4px 10px; border-radius: 50%; margin-right: 5px;'>{str(n).zfill(2)}</span>"
+                def format_sp_ball_d(n):
+                    return f"<span style='color:#FFFFFF; font-size: 20px; font-weight:bold; background-color:#FF4B4B; padding: 4px 10px; border-radius: 50%; margin-right: 5px;'>{str(n).zfill(2)}</span>"
             
-            balls_html = "".join([format_ball_d(n) for n in res['final_base']])
-            st.markdown("### 🎲 專屬夢境優化組合")
-            st.markdown(f"{balls_html} ➕ 特別號： {format_sp_ball_d(res['special_num'])}", unsafe_allow_html=True)
+                balls_html = "".join([format_ball_d(n) for n in res['final_base']])
+                st.markdown("### 🎲 專屬夢境優化組合")
+                st.markdown(f"{balls_html} ➕ 特別號： {format_sp_ball_d(res['special_num'])}", unsafe_allow_html=True)
             
-            if res['use_bazi_dream']:
-                st.caption(f"💡 **AI 磁場微調簡評**：本組號碼已強制注入您的 **{res['bazi_info_str_dream'].split('｜')[0]}** 開運尾數，成功提升夢境與先天的運勢契合度！")
+                if res['use_bazi_dream']:
+                    st.caption(f"💡 **AI 磁場微調簡評**：本組號碼已強制注入您的 **{res['bazi_info_str_dream'].split('｜')[0]}** 開運尾數，成功提升夢境與先天的運勢契合度！")
                 
-            if st.button("🗑️ 清除夢境結果", key="super_clear_dream"):
-                del st.session_state['super_dream_res']
-                st.rerun()
+                if st.button("🗑️ 清除夢境結果", key="super_clear_dream"):
+                    del st.session_state['super_dream_res']
+                    st.rerun()
+        _dream_section()
 
     # --- 統計圖表 ---
     st.divider()
