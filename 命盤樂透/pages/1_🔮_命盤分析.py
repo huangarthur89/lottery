@@ -1161,3 +1161,28 @@ if "astro_inputs" in st.session_state:
         with st.expander(f"星座行運：木星{_jup_sign}、土星{_sat_sign}", expanded=False):
             st.markdown(f"{_ty} 年中木星在 **{_jup_sign}**、土星在 **{_sat_sign}**（Swiss Ephemeris 計算）。與本命盤相位：{'；'.join(_asp) if _asp else '年中位置與本命太陽、月亮、上升無 6° 內主要相位'}。木星主擴張機會、土星主責任考驗；行星整年移動，相位會在年中前後進出容許度，此處以年中位置為代表。")
 
+        # ==========================================
+        # 9. 專題問答（事業、感情、家庭、財運、健康）
+        # ==========================================
+        st.markdown("### 🎯 專題問答")
+        st.caption("每題依本命盤宮位、四化與八字訊號判讀，並附判斷依據；屬傾向參考，不做絕對斷言。")
+        _flow_map = dict(zip(_sihua.get(_tstem, []), _labels))
+        def _flow_into(_snap):
+            _hits = [f"{_s}{_flow_map[_s]}" for _s in _snap["stars"] if _s in _flow_map]
+            return f"{_ty} 流年{'、'.join(_hits)}飛入此宮" if _hits else f"{_ty} 流年四化未直接飛入此宮"
+        def _pal_line(_snap):
+            return f"{_snap['name']}在{_snap['branch']}宮，主星{_snap['star_text']}，生年四化{_snap['transform_text']}"
+        _career, _spouse = palace_snapshot("官祿"), palace_snapshot("夫妻")
+        _home, _parents, _children = palace_snapshot("田宅"), palace_snapshot("父母"), palace_snapshot("子女")
+        _wealth, _health = palace_snapshot("財帛"), palace_snapshot("疾厄")
+        with st.expander("💼 問事業：適合什麼工作型態、明年事業如何", expanded=False):
+            st.markdown(f"**本命定位**：{_pal_line(_career)}。{describe_star_set(_career, '職涯走向')}{describe_transforms(_career)}\n\n**八字訊號**：月柱 {m_st}{m_br}，月干十神{m_shishen_gan}，主外在事業環境的性質。\n\n**{_ty} 年**：{_flow_into(_career)}。\n\n判斷依據：官祿宮主星與四化、月柱十神、流年四化落點。")
+        with st.expander("❤️ 問感情：感情模式與明年感情", expanded=False):
+            st.markdown(f"**本命模式**：{_pal_line(_spouse)}。{describe_star_set(_spouse, '伴侶合作')}{describe_transforms(_spouse)}\n\n**八字訊號**：日支 {d_br} 為配偶宮，{'流年' + _tbranch + '沖日支，明年感情與家庭安排易有變動' if _chong.get(_tbranch) == d_br else '流年' + _tbranch + '未沖日支'}。\n\n**{_ty} 年**：{_flow_into(_spouse)}。\n\n判斷依據：夫妻宮主星與四化、日支與流年地支關係。")
+        with st.expander("🏠 問家庭：家人關係與居住", expanded=False):
+            st.markdown(f"**田宅**：{_pal_line(_home)}。{describe_star_set(_home, '居住與家庭根基')}\n\n**父母**：{_pal_line(_parents)}。{describe_star_set(_parents, '長輩與制度資源')}\n\n**子女**：{_pal_line(_children)}。{describe_star_set(_children, '子女互動與作品成果')}\n\n**{_ty} 年**：田宅{_flow_into(_home)}；父母{_flow_into(_parents)}；子女{_flow_into(_children)}。\n\n判斷依據：田宅、父母、子女三宮主星與流年四化落點。")
+        with st.expander("💰 問財運：收入型態與明年財運", expanded=False):
+            st.markdown(f"**本命型態**：{_pal_line(_wealth)}。{describe_star_set(_wealth, '收入模式')}{describe_transforms(_wealth)}\n\n**八字訊號**：四柱正財 {shishen_counts.get('正財', 0)}、偏財 {shishen_counts.get('偏財', 0)}（正財主穩定收入、偏財主機會型收入，計數為初步判讀）。\n\n**{_ty} 年**：{_flow_into(_wealth)}。\n\n判斷依據：財帛宮主星與四化、四柱財星計數、流年四化落點。")
+        with st.expander("🩺 問健康：體質傾向提醒", expanded=False):
+            _weak = [k for k, v in count_elements.items() if v <= 1]
+            st.markdown(f"**本命傾向**：{_pal_line(_health)}。{describe_star_set(_health, '身心狀態')}\n\n**五行分布**：{'、'.join(f'{k}{v}' for k, v in count_elements.items())}；較少的是{'、'.join(_weak) if _weak else '無明顯偏枯'}，傳統上對應臟腑為木肝、火心、土脾、金肺、水腎，僅作生活作息提醒。\n\n**{_ty} 年**：{_flow_into(_health)}。\n\n判斷依據：疾厄宮主星、四柱五行計數。此為命理傾向參考，不取代醫療診斷；身體不適請就醫。")
