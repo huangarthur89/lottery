@@ -274,7 +274,7 @@ with st.sidebar:
     gender = st.radio("性別", ["乾造 (男)", "坤造 (女)"])
     gender_int = 1 if "男" in gender else 0
     
-    min_d = date(1920, 1, 1)
+    min_d = date(1930, 1, 1)
     max_d = date.today() + timedelta(days=90)
     
     b_date = st.date_input(
