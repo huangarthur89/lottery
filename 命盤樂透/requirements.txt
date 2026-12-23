@@ -8,5 +8,3 @@ beautifulsoup4
 lxml
 pytz
 scikit-learn
-numpy
-Pillow
