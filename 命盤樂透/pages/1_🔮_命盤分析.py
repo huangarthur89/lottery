@@ -684,7 +684,7 @@ if "astro_inputs" in st.session_state:
             <div>
                 <h4 style="color: #E65100; margin-bottom: 8px; font-size: 20px; font-weight: bold;">📌 十神交織：後天行為與天賦軌跡</h4>
                 <p style="color: #333; font-size: 18px; line-height: 1.6; margin: 0; background-color: #FFF3E0; padding: 12px; border-radius: 6px;">
-                    {shishen_text}<br><span style="font-size:15px; color:#555;">判斷依據：日主{day_master}，月令{eight_char.getMonthZhi()}（月干十神{m_shishen_gan}）；四柱十神計數：{'、'.join(f"{k}{v}" for k, v in sorted(shishen_counts.items(), key=lambda x: -x[1]) if k != "--")}。此為十神分布的初步判讀，未含旺衰與喜用神細斷。</span>
+                    {shishen_text}<br><span style="font-size:15px; color:#555;">判斷依據：日主{day_master}，月令{eight_char.getMonthZhi()}（月干十神{m_shishen_gan}）；四柱十神計數：{'、'.join(f"{k}{v}" for k, v in sorted(shishen_counts.items(), key=lambda x: -x[1]) if k != "--")}。旺衰與喜用神見下方「八字旺衰與喜用神」段。</span>
                 </p>
             </div>
         </div>
@@ -1084,6 +1084,97 @@ if "astro_inputs" in st.session_state:
             _title = _m.group(1) if _m else "解析"
             with st.expander(_title, expanded=False):
                 st.markdown(f"<div style='font-size:16px; line-height:1.9;'>{_para}</div>", unsafe_allow_html=True)
+
+        # ==========================================
+        # 7.5 八字旺衰喜用神 + 紫微大限流年四化疊盤
+        # ==========================================
+        st.markdown("### 🧭 八字旺衰與喜用神（扶抑法）")
+        _dm = eight_char.getDayGan()
+        _dm_el = WU_XING_MAP[_dm]
+        _gen = {"木": "火", "火": "土", "土": "金", "金": "水", "水": "木"}
+        _ctrl = {"木": "土", "土": "水", "水": "火", "火": "金", "金": "木"}
+        _inv_gen = {v: k for k, v in _gen.items()}
+        _inv_ctrl = {v: k for k, v in _ctrl.items()}
+        _rel = {_dm_el: "比劫", _inv_gen[_dm_el]: "印星", _gen[_dm_el]: "食傷", _ctrl[_dm_el]: "財星", _inv_ctrl[_dm_el]: "官殺"}
+        _hidden = {"子": ["癸"], "丑": ["己", "癸", "辛"], "寅": ["甲", "丙", "戊"], "卯": ["乙"], "辰": ["戊", "乙", "癸"], "巳": ["丙", "戊", "庚"], "午": ["丁", "己"], "未": ["己", "丁", "乙"], "申": ["庚", "壬", "戊"], "酉": ["辛"], "戌": ["戊", "辛", "丁"], "亥": ["壬", "甲"]}
+        _stems = [eight_char.getYearGan(), eight_char.getMonthGan(), eight_char.getDayGan()] + ([eight_char.getTimeGan()] if has_known_time else [])
+        _branches = [eight_char.getYearZhi(), eight_char.getMonthZhi(), eight_char.getDayZhi()] + ([eight_char.getTimeZhi()] if has_known_time else [])
+        _score = {k: 0.0 for k in ["比劫", "印星", "食傷", "財星", "官殺"]}
+        for _s in _stems:
+            _score[_rel[WU_XING_MAP[_s]]] += 1.0
+        for _bi, _b in enumerate(_branches):
+            for _hi, _h in enumerate(_hidden[_b]):
+                _w = (3.0 if _bi == 1 else 1.5) if _hi == 0 else (0.6 if _hi == 1 else 0.3)
+                _score[_rel[WU_XING_MAP[_h]]] += _w
+        _help = _score["比劫"] + _score["印星"]
+        _drain = _score["食傷"] + _score["財星"] + _score["官殺"]
+        _ratio = _help / (_help + _drain) if (_help + _drain) else 0.5
+        if _ratio >= 0.58:
+            _strength, _xi = "身強", ["食傷", "財星", "官殺"]
+        elif _ratio <= 0.42:
+            _strength, _xi = "身弱", ["印星", "比劫"]
+        else:
+            _strength, _xi = "中和偏" + ("強" if _ratio >= 0.5 else "弱"), (["食傷", "財星"] if _ratio >= 0.5 else ["印星", "比劫"])
+        _xi_el = [e for e, r in _rel.items() if r in _xi]
+        _ji_el = [e for e in ["木", "火", "土", "金", "水"] if e not in _xi_el and e != _dm_el]
+        _month_br = eight_char.getMonthZhi()
+        _tiaohou = "生於冬月，寒氣重，調候喜火暖局。" if _month_br in "亥子丑" else ("生於夏月，燥熱，調候喜水潤局。" if _month_br in "巳午未" else "")
+        with st.expander(f"日主{_dm}（{_dm_el}）・{_strength}・喜用 {'、'.join(_xi_el)}", expanded=True):
+            st.markdown(
+                f"**旺衰計分**（天干各 1 分、地支藏干主氣月令 3 分／其餘 1.5 分、中氣 0.6、餘氣 0.3）："
+                + "、".join(f"{k} {v:.1f}" for k, v in _score.items())
+                + f"。幫身（比劫＋印星）{_help:.1f} 分，耗身（食傷＋財星＋官殺）{_drain:.1f} 分，幫身占比 {_ratio:.0%}，判為**{_strength}**。\n\n"
+                f"**喜用神（扶抑）**：{'、'.join(_xi)}，五行 {'、'.join(_xi_el)}；忌神五行 {'、'.join(_ji_el)}。{_tiaohou}\n\n"
+                "此為扶抑法初步判讀，未含從格、化氣、通關與格局成敗細斷；分數權重為本站模型，僅供參考。"
+            )
+
+        st.markdown("### 🔁 紫微大限 × 明年流年四化疊盤")
+        _vage = current_year - b_date.year + 1
+        _pal = ziwei_chart.get("palaces", {})
+        _cur_dx = None
+        for _br, _p in _pal.items():
+            try:
+                _a, _b2 = [int(x) for x in str(_p.get("大限", "")).split("-")]
+            except Exception:
+                continue
+            if _a <= _vage <= _b2:
+                _cur_dx = (_br, _p, _a, _b2)
+                break
+        _trans = {"甲": ["廉貞", "破軍", "武曲", "太陽"], "乙": ["天機", "天梁", "紫微", "太陰"], "丙": ["天同", "天機", "文昌", "廉貞"], "丁": ["太陰", "天同", "天機", "巨門"], "戊": ["貪狼", "太陰", "右弼", "天機"], "己": ["武曲", "貪狼", "天梁", "文曲"], "庚": ["太陽", "武曲", "太陰", "天同"], "辛": ["巨門", "太陽", "文曲", "文昌"], "壬": ["天梁", "紫微", "左輔", "武曲"], "癸": ["破軍", "巨門", "太陰", "貪狼"]}
+        _star_palace = {}
+        for _br, _p in _pal.items():
+            for _s in _p.get("主星", []) + _p.get("輔星", []):
+                _star_palace[str(_s).split("[")[0]] = (_br, _p.get("宮名", ""))
+        _ty2 = current_year + 1
+        _tl2 = Solar.fromYmd(_ty2, 6, 1).getLunar()
+        _ln_stem = _tl2.getYearGan()
+        if _cur_dx:
+            _dx_br, _dx_p, _dx_a, _dx_b = _cur_dx
+            _dx_stem = str(_dx_p.get("干支", ""))[:1]
+            with st.expander(f"目前大限 {_dx_a}–{_dx_b} 歲・{_dx_br}宮{_dx_p.get('宮名','')}（{_dx_p.get('干支','')}）× {_ty2} 流年四化", expanded=True):
+                _lines = []
+                for _label, _stem in [("大限四化", _dx_stem), (f"{_ty2} 流年四化", _ln_stem)]:
+                    _items = []
+                    for _i, _star in enumerate(_trans.get(_stem, [])):
+                        _where = _star_palace.get(_star)
+                        _items.append(f"{_star}化{['祿','權','科','忌'][_i]}入{_where[0]}宮{_where[1]}" if _where else f"{_star}化{['祿','權','科','忌'][_i]}")
+                    _lines.append(f"**{_label}（{_stem}干）**：" + "、".join(_items) + "。")
+                _dx_lu = _star_palace.get(_trans.get(_dx_stem, [""])[0])
+                _ln_lu = _star_palace.get(_trans.get(_ln_stem, [""])[0])
+                _dx_ji = _star_palace.get(_trans.get(_dx_stem, ["", "", "", ""])[3])
+                _ln_ji = _star_palace.get(_trans.get(_ln_stem, ["", "", "", ""])[3])
+                _overlap = []
+                if _dx_lu and _ln_lu and _dx_lu[0] == _ln_lu[0]:
+                    _overlap.append(f"雙祿同入{_dx_lu[0]}宮{_dx_lu[1]}，該宮位今年資源與機會疊加。")
+                if _dx_ji and _ln_ji and _dx_ji[0] == _ln_ji[0]:
+                    _overlap.append(f"雙忌同入{_dx_ji[0]}宮{_dx_ji[1]}，該宮位今年壓力疊加，宜保守。")
+                if _dx_lu and _ln_ji and _dx_lu[0] == _ln_ji[0]:
+                    _overlap.append(f"大限化祿與流年化忌同入{_dx_lu[0]}宮{_dx_lu[1]}，得失並見。")
+                if _dx_ji and _ln_lu and _dx_ji[0] == _ln_lu[0]:
+                    _overlap.append(f"大限化忌與流年化祿同入{_dx_ji[0]}宮{_dx_ji[1]}，壓力中有轉機。")
+                st.markdown("\n\n".join(_lines) + ("\n\n**疊盤重點**：" + "".join(_overlap) if _overlap else "\n\n**疊盤重點**：大限與流年祿忌未同宮疊加，各宮位分開看即可。"))
+        else:
+            st.caption("目前虛歲不在已排大限範圍內，疊盤略過。")
 
         # ==========================================
         # 8. 明年流年總覽（個人化，自動取下一年）
