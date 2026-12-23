@@ -1143,8 +1143,11 @@ if "astro_inputs" in st.session_state:
         _trans = {"甲": ["廉貞", "破軍", "武曲", "太陽"], "乙": ["天機", "天梁", "紫微", "太陰"], "丙": ["天同", "天機", "文昌", "廉貞"], "丁": ["太陰", "天同", "天機", "巨門"], "戊": ["貪狼", "太陰", "右弼", "天機"], "己": ["武曲", "貪狼", "天梁", "文曲"], "庚": ["太陽", "武曲", "太陰", "天同"], "辛": ["巨門", "太陽", "文曲", "文昌"], "壬": ["天梁", "紫微", "左輔", "武曲"], "癸": ["破軍", "巨門", "太陰", "貪狼"]}
         _star_palace = {}
         for _br, _p in _pal.items():
-            for _s in _p.get("主星", []) + _p.get("輔星", []):
-                _star_palace[str(_s).split("[")[0]] = (_br, _p.get("宮名", ""))
+            for _key in ("主星", "輔星"):
+                _val = _p.get(_key, [])
+                _items = _val if isinstance(_val, (list, tuple)) else str(_val).replace("、", " ").replace(",", " ").split()
+                for _s in _items:
+                    _star_palace[str(_s).split("[")[0].strip()] = (_br, _p.get("宮名", ""))
         _ty2 = current_year + 1
         _tl2 = Solar.fromYmd(_ty2, 6, 1).getLunar()
         _ln_stem = _tl2.getYearGan()
