@@ -1147,14 +1147,14 @@ if "astro_inputs" in st.session_state:
                 _val = _p.get(_key, [])
                 _items = _val if isinstance(_val, (list, tuple)) else str(_val).replace("、", " ").replace(",", " ").split()
                 for _s in _items:
-                    _star_palace[str(_s).split("[")[0].strip()] = (_br, _p.get("宮名", ""))
+                    _star_palace[str(_s).split("[")[0].strip()] = (_br, _p.get("宮位", "").replace("【身】", ""))
         _ty2 = current_year + 1
         _tl2 = Solar.fromYmd(_ty2, 6, 1).getLunar()
         _ln_stem = _tl2.getYearGan()
         if _cur_dx:
             _dx_br, _dx_p, _dx_a, _dx_b = _cur_dx
-            _dx_stem = str(_dx_p.get("干支", ""))[:1]
-            with st.expander(f"目前大限 {_dx_a}–{_dx_b} 歲・{_dx_br}宮{_dx_p.get('宮名','')}（{_dx_p.get('干支','')}）× {_ty2} 流年四化", expanded=True):
+            _dx_stem = str(_dx_p.get("宮干", ""))[:1]
+            with st.expander(f"目前大限 {_dx_a}–{_dx_b} 歲・{_dx_br}宮{_dx_p.get('宮位','').replace('【身】','')}（{_dx_p.get('宮干','')}）× {_ty2} 流年四化", expanded=True):
                 _lines = []
                 for _label, _stem in [("大限四化", _dx_stem), (f"{_ty2} 流年四化", _ln_stem)]:
                     _items = []
