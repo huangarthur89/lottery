@@ -1080,3 +1080,84 @@ if "astro_inputs" in st.session_state:
             _title = _m.group(1) if _m else "解析"
             with st.expander(_title, expanded=False):
                 st.markdown(f"<div style='font-size:16px; line-height:1.9;'>{_para}</div>", unsafe_allow_html=True)
+
+        # ==========================================
+        # 8. 明年流年總覽（個人化，自動取下一年）
+        # ==========================================
+        _ty = current_year + 1
+        _tl = Solar.fromYmd(_ty, 6, 1).getLunar()
+        _tgz, _tstem, _tbranch = _tl.getYearInGanZhi(), _tl.getYearGan(), _tl.getYearZhi()
+        _zodiac = {"子":"鼠","丑":"牛","寅":"虎","卯":"兔","辰":"龍","巳":"蛇","午":"馬","未":"羊","申":"猴","酉":"雞","戌":"狗","亥":"豬"}
+        st.markdown(f"### 🔭 {_ty} {_tgz}年（生肖{_zodiac[_tbranch]}）個人化流年總覽")
+        st.caption("年界說明：八字流年以立春為界，紫微與生肖以農曆新年為界，兩者日期不同；以下為依本命盤推算的流年訊號與判斷依據，非絕對斷言。")
+
+        # 紫微流年
+        _fp = ziwei_palaces.get(_tbranch, {})
+        _sihua = {"甲":["廉貞","破軍","武曲","太陽"],"乙":["天機","天梁","紫微","太陰"],"丙":["天同","天機","文昌","廉貞"],"丁":["太陰","天同","天機","巨門"],"戊":["貪狼","太陰","右弼","天機"],"己":["武曲","貪狼","天梁","文曲"],"庚":["太陽","武曲","太陰","天同"],"辛":["巨門","太陽","文曲","文昌"],"壬":["天梁","紫微","左輔","武曲"],"癸":["破軍","巨門","太陰","貪狼"]}
+        _labels = ["化祿","化權","化科","化忌"]
+        _sihua_lines = []
+        for _star, _lab in zip(_sihua.get(_tstem, []), _labels):
+            _where = next((f"{_b}宮（{str(_pal.get('宮位','')).replace('【身】','')}）" for _b, _pal in ziwei_palaces.items() if _star in str(_pal.get("主星","")) or _star in str(_pal.get("副星",""))), "未在本命盤檢出")
+            _sihua_lines.append(f"{_star}{_lab}入{_where}")
+        with st.expander(f"紫微流年：流年命宮在{_tbranch}宮", expanded=True):
+            st.markdown(f"{_ty} 流年命宮落在 **{_tbranch}宮（{str(_fp.get('宮位','')).replace('【身】','')}）**，本命主星 {str(_fp.get('主星','') or '無十四主星')}，該宮即明年的人生重心場域。\n\n{_tstem}年四化：{'；'.join(_sihua_lines)}。化祿主資源機會、化權主主導責任、化科主名聲學習、化忌主卡點需耐心管理，落入哪一宮，明年就多留意哪個領域。")
+
+        # 八字流年
+        _elem = {"甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土","庚":"金","辛":"金","壬":"水","癸":"水"}
+        _gen = {"木":"火","火":"土","土":"金","金":"水","水":"木"}
+        _ctl = {"木":"土","土":"水","水":"火","火":"金","金":"木"}
+        def _tengod(_dm, _other):
+            _same = (STEMS.index(_dm) % 2) == (STEMS.index(_other) % 2)
+            _de, _oe = _elem[_dm], _elem[_other]
+            if _de == _oe: return "比肩" if _same else "劫財"
+            if _gen[_de] == _oe: return "食神" if _same else "傷官"
+            if _ctl[_de] == _oe: return "偏財" if _same else "正財"
+            if _ctl[_oe] == _de: return "七殺" if _same else "正官"
+            return "偏印" if _same else "正印"
+        _chong = {"子":"午","午":"子","丑":"未","未":"丑","寅":"申","申":"寅","卯":"酉","酉":"卯","辰":"戌","戌":"辰","巳":"亥","亥":"巳"}
+        _he = {"子":"丑","丑":"子","寅":"亥","亥":"寅","卯":"戌","戌":"卯","辰":"酉","酉":"辰","巳":"申","申":"巳","午":"未","未":"午"}
+        _hai = {"子":"未","未":"子","丑":"午","午":"丑","寅":"巳","巳":"寅","卯":"辰","辰":"卯","申":"亥","亥":"申","酉":"戌","戌":"酉"}
+        _po = {"子":"酉","酉":"子","丑":"辰","辰":"丑","寅":"亥","亥":"寅","卯":"午","午":"卯","巳":"申","申":"巳","未":"戌","戌":"未"}
+        _xing_groups = [{"子","卯"}, {"寅","巳","申"}, {"丑","戌","未"}]
+        _pillars = [("年柱", y_br), ("月柱", m_br), ("日柱", d_br)] + ([("時柱", h_br)] if has_known_time else [])
+        _hits = []
+        for _pn, _pb in _pillars:
+            if _chong.get(_tbranch) == _pb: _hits.append(f"流年{_tbranch}沖{_pn}{_pb}")
+            if _he.get(_tbranch) == _pb: _hits.append(f"流年{_tbranch}合{_pn}{_pb}")
+            if _hai.get(_tbranch) == _pb: _hits.append(f"流年{_tbranch}害{_pn}{_pb}")
+            if _po.get(_tbranch) == _pb: _hits.append(f"流年{_tbranch}破{_pn}{_pb}")
+            if any(_tbranch in _g and _pb in _g and _tbranch != _pb for _g in _xing_groups): _hits.append(f"流年{_tbranch}刑{_pn}{_pb}")
+            if _tbranch == _pb and _tbranch in "辰午酉亥": _hits.append(f"流年{_tbranch}與{_pn}自刑")
+        with st.expander(f"八字流年：{_tgz}年對日主{d_st}為{_tengod(d_st, _tstem)}", expanded=False):
+            st.markdown(f"流年天干 {_tstem}（{_elem[_tstem]}）對日主 {d_st}（{_elem[d_st]}）為 **{_tengod(d_st, _tstem)}**；流年地支 {_tbranch} 與四柱關係：{'；'.join(_hits) if _hits else '無沖合刑害破的直接引動'}。沖主變動、合主牽絆合作、刑害破主摩擦需留意，沖到哪一柱就多留意該柱代表的領域（年柱長輩根基、月柱事業父母、日柱自身配偶、時柱子女晚年）。")
+
+        # 生肖太歲
+        _rel = []
+        if y_br == _tbranch: _rel.append("值太歲（本命年）")
+        if _chong.get(_tbranch) == y_br: _rel.append("沖太歲")
+        if _hai.get(_tbranch) == y_br: _rel.append("害太歲")
+        if _po.get(_tbranch) == y_br: _rel.append("破太歲")
+        if any(_tbranch in _g and y_br in _g and _tbranch != y_br for _g in _xing_groups): _rel.append("刑太歲")
+        if _he.get(_tbranch) == y_br: _rel.append("與太歲六合")
+        with st.expander(f"生肖太歲：屬{_zodiac[y_br]}遇{_zodiac[_tbranch]}年", expanded=False):
+            st.markdown(f"出生年支 {y_br}（屬{_zodiac[y_br]}），{_ty} 太歲 {_tbranch}（{_zodiac[_tbranch]}）：**{'、'.join(_rel) if _rel else '無值沖刑害破，屬平順年'}**。太歲關係只看年支一項，屬粗分參考，仍需與紫微流年、八字流年合看，不宜單獨斷吉凶。")
+
+        # 星座行運
+        _signs = ["白羊座","金牛座","雙子座","巨蟹座","獅子座","處女座","天秤座","天蠍座","射手座","摩羯座","水瓶座","雙魚座"]
+        def _transit(_planet):
+            _jd = swe.julday(_ty, 7, 1, 4.0)
+            _lon = swe.calc_ut(_jd, _planet)[0][0] % 360
+            return _lon, _signs[int(_lon // 30)]
+        _jup_lon, _jup_sign = _transit(swe.JUPITER)
+        _sat_lon, _sat_sign = _transit(swe.SATURN)
+        _natal = [("太陽", astro_data['sun_deg']), ("月亮", astro_data['moon_deg'])] + ([("上升", astro_data['asc_deg'])] if has_known_time else [])
+        _asp = []
+        for _pname, _plon in [("木星", _jup_lon), ("土星", _sat_lon)]:
+            for _nname, _nlon in _natal:
+                _diff = abs((_plon - _nlon + 180) % 360 - 180)
+                for _ang, _aname in [(0,"合相"),(60,"六分相"),(90,"四分相"),(120,"三分相"),(180,"對分相")]:
+                    if abs(_diff - _ang) <= 6:
+                        _asp.append(f"{_pname}與本命{_nname}{_aname}（容許度 {abs(_diff-_ang):.1f}°，以 {_ty} 年中位置計）")
+        with st.expander(f"星座行運：木星{_jup_sign}、土星{_sat_sign}", expanded=False):
+            st.markdown(f"{_ty} 年中木星在 **{_jup_sign}**、土星在 **{_sat_sign}**（Swiss Ephemeris 計算）。與本命盤相位：{'；'.join(_asp) if _asp else '年中位置與本命太陽、月亮、上升無 6° 內主要相位'}。木星主擴張機會、土星主責任考驗；行星整年移動，相位會在年中前後進出容許度，此處以年中位置為代表。")
+
