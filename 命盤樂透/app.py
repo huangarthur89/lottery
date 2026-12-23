@@ -19,7 +19,7 @@ if not os.path.exists(_config_file):
 # ==========================================
 # 1. 頁面基礎設定與全域路由 CSS
 # ==========================================
-st.set_page_config(page_title="天機合參 · 命盤樂透整合系統", page_icon="🏠", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="天機合參 · 命盤樂透整合系統", page_icon="🏠", layout="wide", initial_sidebar_state="expanded")
 
 st.markdown("""
     <style>
@@ -150,6 +150,11 @@ st.markdown("""
         border: 2px solid #A5D7E8 !important; 
     }
     
+    [data-testid="stPageLink"] a, [data-testid="stPageLink"] p {
+        color: #D4AF37 !important;
+        font-weight: bold !important;
+        font-size: 16px !important;
+    }
     /* 隱藏 Streamlit 重新載入時的反灰 (stale) 視覺效果 */
     [data-stale="true"] {
         opacity: 1 !important;
@@ -164,6 +169,18 @@ st.markdown("""
 # ==========================================
 st.markdown("<div class='main-title'>天機合參決策系統</div>", unsafe_allow_html=True)
 st.markdown("<div class='sub-title'>命理軌跡 × 數據統計 · 全方位人生與財富導航</div>", unsafe_allow_html=True)
+
+# 明確導覽列：不依賴側欄箭頭，收合側欄也找得到入口
+_nav1, _nav2, _nav3, _nav4 = st.columns(4)
+with _nav1:
+    st.page_link("pages/1_🔮_命盤分析.py", label="🔮 命盤分析")
+with _nav2:
+    st.page_link("pages/2_🎰_樂透分析.py", label="🎰 樂透分析")
+with _nav3:
+    st.page_link("pages/3_☯️_命盤_樂透合參.py", label="☯️ 命盤樂透合參")
+with _nav4:
+    st.page_link("pages/4_📖_命盤讀圖指南.py", label="📖 命盤讀圖指南")
+st.markdown("<div style='margin-bottom:24px;'></div>", unsafe_allow_html=True)
 
 col1, col2, col3 = st.columns(3, gap="large")
 
