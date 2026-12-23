@@ -53,16 +53,35 @@ st.markdown("""
         font-family: "Noto Serif TC", serif; 
     }
     
-    /* 隱藏首頁的側邊欄與頂部導覽列以保持大氣 */
+    /* 側欄展開箭頭必須可見（曾被 display:none 藏掉，收合後找不到） */
+    header { visibility: visible !important; background: transparent !important; }
+    [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"] {
+        display: none !important;
+    }
     [data-testid="collapsedControl"], [data-testid="stSidebarCollapsedControl"] {
         display: flex !important;
         visibility: visible !important;
+        opacity: 1 !important;
+        position: fixed !important;
+        top: 0.6rem !important;
+        left: 0.6rem !important;
+        width: 2.6rem !important;
+        height: 2.6rem !important;
+        align-items: center !important;
+        justify-content: center !important;
         color: #D4AF37 !important;
-        background-color: rgba(255, 255, 255, 0.12) !important;
-        border-radius: 0 8px 8px 0;
+        background-color: rgba(255, 255, 255, 0.16) !important;
+        border: 1px solid rgba(212, 175, 55, 0.65) !important;
+        border-radius: 8px !important;
         z-index: 1000001 !important;
+        cursor: pointer !important;
     }
-    header { visibility: hidden; }
+    [data-testid="collapsedControl"] svg, [data-testid="stSidebarCollapsedControl"] svg {
+        fill: #D4AF37 !important;
+        color: #D4AF37 !important;
+        width: 1.6rem !important;
+        height: 1.6rem !important;
+    }
     
     .main-title { text-align: center; font-size: 42px; font-weight: 900; margin-top: 50px; margin-bottom: 10px; letter-spacing: 4px; background: -webkit-linear-gradient(45deg, #D4AF37, #FFF8DC); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .sub-title { text-align: center; font-size: 18px; color: #A0AEC0; margin-bottom: 60px; letter-spacing: 2px; }
