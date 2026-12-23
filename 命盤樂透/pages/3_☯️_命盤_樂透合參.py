@@ -446,14 +446,14 @@ if generate_btn:
     res_pool_sorted = sorted(res_pool, key=lambda n: scores.get(n, 0), reverse=True)
     strat_res = [n for n in res_pool_sorted if n not in top_6][:6]
     if len(strat_res) < 6:
-        remaining_top = [x[0] for x in sorted_nums if x[0] not in strat_res]
+        remaining_top = [x[0] for x in sorted_nums if x[0] not in strat_res and x[0] not in top_6]
         strat_res.extend(remaining_top[:6 - len(strat_res)])
         
     # 策略三：貴人生旺反轉組 (嚴格依據歷史遺漏值大到小排序，若冷度相同比分數)
     cold_but_lucky = sorted([n for n in all_nums if n % 10 in mother_tails and n not in top_6 and n not in strat_res], key=lambda n: (overdue_data.get(n, 0), scores.get(n, 0)), reverse=True)
     strat_cold = cold_but_lucky[:6]
     if len(strat_cold) < 6:
-        remaining_cold = sorted([n for n in all_nums if n not in strat_cold], key=lambda n: (overdue_data.get(n, 0), scores.get(n, 0)), reverse=True)
+        remaining_cold = sorted([n for n in all_nums if n not in strat_cold and n not in top_6 and n not in strat_res], key=lambda n: (overdue_data.get(n, 0), scores.get(n, 0)), reverse=True)
         strat_cold.extend(remaining_cold[:6 - len(strat_cold)])
 
     def format_balls_html(nums, ball_class="ball-gold", z2=None):
