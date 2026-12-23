@@ -274,7 +274,7 @@ with st.sidebar:
     gender = st.radio("性別", ["乾造 (男)", "坤造 (女)"])
     gender_int = 1 if "男" in gender else 0
     
-    min_d = date(1930, 1, 1)
+    min_d = date(1920, 1, 1)
     max_d = date.today() + timedelta(days=90)
     
     b_date = st.date_input(
@@ -400,14 +400,16 @@ if "astro_inputs" in st.session_state:
         shen_sha_html = "".join([f"<span class='shensha-tag'>{tag}</span>" for tag in shen_sha_list])
         jiaoyun_text = f"出生後 {yun.getStartYear()} 年 {yun.getStartMonth()} 月交運"
 
-        ziwei_chart = build_ziwei_chart(true_datetime.year, true_datetime.month, true_datetime.day, true_datetime.hour, true_datetime.minute, gender)
+        _ziwei_dt = true_datetime + timedelta(days=1) if (zi_hour_rule.startswith("一律換日") and true_datetime.hour == 23) else true_datetime
+        ziwei_chart = build_ziwei_chart(_ziwei_dt.year, _ziwei_dt.month, _ziwei_dt.day, _ziwei_dt.hour, _ziwei_dt.minute, gender)
         ziwei_palaces = ziwei_chart["palaces"]
         dynamic_palaces = {branch: palace["宮位"] for branch, palace in ziwei_palaces.items()}
 
         astro_data = calculate_nasa_astrology(b_date, b_time, longitude, latitude, timezone_base=tz_offset*15.0)
         life_path_num, lp_title, lp_desc = calculate_life_path_number(b_date)
         current_year = datetime.now().year
-        current_flow_branch, current_flow_ganzhi = Solar.fromYmd(current_year, 6, 1).getLunar().getYearZhi(), Solar.fromYmd(current_year, 6, 1).getLunar().getYearInGanZhi()
+        _today_lunar = Solar.fromYmd(datetime.now().year, datetime.now().month, datetime.now().day).getLunar()
+        current_flow_branch, current_flow_ganzhi = _today_lunar.getYearZhi(), _today_lunar.getYearInGanZhi()
 
         def get_dynamic_san_fang_si_zheng_svg(ming_branch):
             anchors = {"巳":(0,0), "午":(25,0), "未":(75,0), "申":(100,0), "辰":(0,25), "酉":(100,25), "卯":(0,75), "戌":(100,75), "寅":(0,100), "丑":(25,100), "子":(75,100), "亥":(100,100)}
@@ -430,9 +432,7 @@ if "astro_inputs" in st.session_state:
             right_minor = "<br>".join(lucky[:4] + minor[3:6])
             t_line = "<br>".join([w for w in str(p.get("四化文字", "")).split() if w])
             liunian_html = f"<div class='flow-year'>{current_year}年<br>{current_flow_ganzhi}年<br>流年命宮</div>" if branch_name == current_flow_branch else ""
-            try: start = int(str(p.get('大限')).split("-")[0])
-            except: start = 1
-            ages = "".join(f"<span>{start + i * 12}</span>" for i in range(8))
+            ages = "".join(f"<span>{a}</span>" for a in p.get('小限', []))
             
             extra_class = " body-palace" if branch_name == ziwei_chart.get('body_branch') else ""
     
@@ -456,6 +456,10 @@ if "astro_inputs" in st.session_state:
 
         moon_disclaimer = "<br><span style='font-size:10px; color:#D32F2F;'>*出生時間非精確時，時柱、身宮、上升星座可能偏移</span>" if not is_exact_time else ""
 
+        if ziwei_chart.get("is_leap_month"):
+            st.warning(f"出生月份為閏{ziwei_chart['lunar_month']}月，本盤以本月排盤；部分流派閏月十五日後算下月，結果可能不同。")
+        if (1945 <= b_date.year <= 1961 or b_date.year in (1974, 1975, 1979, 1980)) and 5 <= b_date.month <= 9:
+            st.warning("出生年份落在台灣實施夏令時間期間（夏季 UTC+9），若出生時鐘錶為夏令時間，排盤時間可能差一小時，請確認後自行調整一小時再排。")
         html_content = f'''
         <div class="ziwei-square-board">
             {render_cell("巳", dynamic_palaces["巳"])}{render_cell("午", dynamic_palaces["午"])}{render_cell("未", dynamic_palaces["未"])}{render_cell("申", dynamic_palaces["申"])}

@@ -185,6 +185,13 @@ def build_ziwei_chart(year: int, month: int, day: int, hour: int, minute: int, g
             add_star(palaces, branch_idx(horse), "天馬", "副星")
             break
 
+    huo_ling = {"寅午戌": ("丑", "卯"), "申子辰": ("寅", "戌"), "巳酉丑": ("卯", "戌"), "亥卯未": ("酉", "戌")}
+    for group, (huo_start, ling_start) in huo_ling.items():
+        if year_branch in group:
+            add_star(palaces, branch_idx(huo_start) + hour_idx, "火星", "吉煞")
+            add_star(palaces, branch_idx(ling_start) + hour_idx, "鈴星", "吉煞")
+            break
+
     red_idx = (branch_idx("卯") - branch_idx(year_branch)) % 12
     add_star(palaces, red_idx, "紅鸞", "副星")
     add_star(palaces, red_idx + 6, "天喜", "副星")
@@ -209,11 +216,18 @@ def build_ziwei_chart(year: int, month: int, day: int, hour: int, minute: int, g
 
     chang_start = branch_idx(CHANG_SHENG_START[element])
     sui_start = branch_idx(year_branch)
+    yang_stem = year_stem in {"甲", "丙", "戊", "庚", "壬"}
+    boshi_forward = yang_stem
+    xiaoxian_start_map = {"寅午戌": "辰", "申子辰": "戌", "巳酉丑": "未", "亥卯未": "丑"}
+    xiaoxian_start = next(branch_idx(v) for k, v in xiaoxian_start_map.items() if year_branch in k)
+    male = "男" in gender_text
     for i in range(12):
         branch = BRANCHES[i]
-        palaces[branch]["長生"] = CHANG_SHENG[(i - chang_start) % 12]
+        palaces[branch]["長生"] = CHANG_SHENG[((i - chang_start) if forward else (chang_start - i)) % 12]
         palaces[branch]["歲建"] = SUI_JIAN[(i - sui_start) % 12]
-        palaces[branch]["博士"] = BO_SHI[(i - lu_idx) % 12]
+        palaces[branch]["博士"] = BO_SHI[((i - lu_idx) if boshi_forward else (lu_idx - i)) % 12]
+        xx_first = ((i - xiaoxian_start) if male else (xiaoxian_start - i)) % 12 + 1
+        palaces[branch]["小限"] = [xx_first + k * 12 for k in range(8)]
         palaces[branch]["煞吉"] = " ".join(palaces[branch]["吉煞"])
         palaces[branch]["主星"] = " ".join(palaces[branch]["主星"])
         palaces[branch]["副星"] = " ".join(palaces[branch]["副星"])
