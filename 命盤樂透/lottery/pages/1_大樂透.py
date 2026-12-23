@@ -1229,7 +1229,7 @@ if not full_df.empty:
         # --- 首頁版 夢境解碼 ---
         st.markdown("### 🌙 夢境解碼預測 (逼牌專區)")
         dream_text = st.text_area("請簡述您最近的夢境 (例如：我夢到一隻大黑狗在追我，後來跳進水裡...)：", height=100, key="dream_text_input")
-        st.caption("輸入完請按 Ctrl+Enter（或點輸入框外）套用，再按下方解析按鈕。")
+        st.caption("輸入完直接按下方按鈕，就會解析夢境並產生推薦號碼。")
 
         # ✨ 夢境專屬：加入生辰八字微調開關 (加入 key 避免與自選號碼衝突)
         use_bazi_dream = st.checkbox("🔮 引入做夢者的生辰八字（五行磁場加權驗證）", key="dream_bazi")
@@ -1248,7 +1248,7 @@ if not full_df.empty:
             bazi_lucky_pool_dream, bazi_info_str_dream = calculate_bazi_lucky_nums(b_date_dream, b_hour_dream, pool_size=49) # 威力彩記得改 38
             st.caption(f"🧬 解析成功：做夢者的本命為 **{bazi_info_str_dream}**")
 
-        if st.button("🔮 解析夢境並產生推薦", key="top_dream_btn"):
+        if st.button("🔮 夢境解析並產生推薦號碼", key="top_dream_btn"):
             # 🌟 豪華擴充版：台灣民間樂透解夢與逼牌大辭典 (超過 250+ 關鍵字)
             import sys
             from pathlib import Path
