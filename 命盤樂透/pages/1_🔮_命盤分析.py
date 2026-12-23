@@ -1194,7 +1194,7 @@ if "astro_inputs" in st.session_state:
                     _d.rounded_rectangle([110, _y, 970, _y + 150], radius=24, fill=(24, 28, 48), outline=(90, 80, 50), width=2)
                     _d.text((150, _y + 18), _title, font=_f(40), fill=_gold)
                     _d.text((150, _y + 68), _main[:26], font=_f(38), fill=_white)
-                    _d.text((150, _y + 112), _sub[:34], font=_f(28), fill=_gray)
+                    _d.text((150, _y + 112), _sub[:29].rstrip('；・ '), font=_f(28), fill=_gray)
                     _y += 175
                 _center(1180, f'輸入你的生辰，產生專屬 {_ty} 總覽', 36, (240, 225, 190))
                 _center(1235, 'lottery-lelrv8reghrhsefkhwzjyc.streamlit.app', 26, _gray)
