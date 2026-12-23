@@ -998,7 +998,7 @@ if "astro_inputs" in st.session_state:
             return "", {}
 
         def words(text): return [item for item in str(text or "").split() if item]
-        def star_phrase(star): return STAR_MEANINGS.get(star, "保留傳統星曜象意，需搭配宮位與四化細看")
+        def star_phrase(star): return STAR_MEANINGS.get(star.split("[")[0], "保留傳統星曜象意，需搭配宮位與四化細看")
 
         def palace_snapshot(keyword):
             branch, palace = find_palace(keyword)
@@ -1168,7 +1168,7 @@ if "astro_inputs" in st.session_state:
         st.caption("每題依本命盤宮位、四化與八字訊號判讀，並附判斷依據；屬傾向參考，不做絕對斷言。")
         _flow_map = dict(zip(_sihua.get(_tstem, []), _labels))
         def _flow_into(_snap):
-            _hits = [f"{_s}{_flow_map[_s]}" for _s in _snap["stars"] if _s in _flow_map]
+            _hits = [f"{_s.split('[')[0]}{_flow_map[_s.split('[')[0]]}" for _s in _snap["stars"] if _s.split("[")[0] in _flow_map]
             return f"{_ty} 流年{'、'.join(_hits)}飛入此宮" if _hits else f"{_ty} 流年四化未直接飛入此宮"
         def _pal_line(_snap):
             return f"{_snap['name']}在{_snap['branch']}宮，主星{_snap['star_text']}，生年四化{_snap['transform_text']}"
