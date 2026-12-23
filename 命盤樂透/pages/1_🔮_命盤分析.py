@@ -269,76 +269,78 @@ def calculate_life_path_number(birth_date):
 # ==========================================
 with st.sidebar:
     # 👇 關鍵 1：建立一個名為 astro_form 的表單保護罩
-    with st.form("astro_form"):
-        st.markdown("### 🔮 天體與大師校正面板")
-        name = st.text_input("命主", "匿名")
-        gender = st.radio("性別", ["乾造 (男)", "坤造 (女)"])
-        gender_int = 1 if "男" in gender else 0
-        
-        min_d = date(1930, 1, 1)
-        max_d = date.today() + timedelta(days=90)
-        
-        b_date = st.date_input(
-            "公曆出生日", 
-            value=date(1971, 1, 1),
-            min_value=min_d,
-            max_value=max_d
-        )
-        
-        time_precision = st.radio(
-            "出生時間精度",
-            ["✅ 知道精確時間", "🕰️ 只知道傳統時辰", "🔮 不知出生時間 (預設午時估算)"],
-            index=1
-        )
-        
-        time_map = {
-            "子時 (23:00 - 01:00)": datetime(1971, 1, 1, 0, 0).time(),
-            "丑時 (01:00 - 03:00)": datetime(1971, 1, 1, 2, 0).time(),
-            "寅時 (03:00 - 05:00)": datetime(1971, 1, 1, 4, 0).time(),
-            "卯時 (05:00 - 07:00)": datetime(1971, 1, 1, 6, 0).time(),
-            "辰時 (07:00 - 09:00)": datetime(1971, 1, 1, 8, 0).time(),
-            "巳時 (09:00 - 11:00)": datetime(1971, 1, 1, 10, 0).time(),
-            "午時 (11:00 - 13:00)": datetime(1971, 1, 1, 12, 0).time(),
-            "未時 (13:00 - 15:00)": datetime(1971, 1, 1, 14, 0).time(),
-            "申時 (15:00 - 17:00)": datetime(1971, 1, 1, 16, 0).time(),
-            "酉時 (17:00 - 19:00)": datetime(1971, 1, 1, 18, 0).time(),
-            "戌時 (19:00 - 21:00)": datetime(1971, 1, 1, 20, 0).time(),
-            "亥時 (21:00 - 23:00)": datetime(1971, 1, 1, 22, 0).time()
-        }
-        
-        if time_precision.startswith("✅"):
-            b_time = st.time_input("公曆出生時間", value=datetime(1971, 1, 1, 12, 0).time(), step=timedelta(minutes=1))
-            b_hour_str = "精確時間"
-        elif time_precision.startswith("🕰️"):
-            b_hour_str = st.selectbox("公曆出生時辰", list(time_map.keys()), index=6)
-            b_time = time_map[b_hour_str]
-            st.caption("只知道時辰時，系統會使用該時辰中點排盤；若出生接近時辰交界，建議改用精確時間。")
-        else:
-            b_hour_str = "不知時間"
-            b_time = datetime(1971, 1, 1, 12, 0).time()
-            st.caption("不知出生時間時，系統以午時 12:00 作為估算基準；時柱、身宮、上升星座僅供參考。")
-        is_lucky_time = time_precision.startswith("🔮")
-        
-        st.markdown("---")
-        st.markdown("#### 🧭 天文地理校正")
-        
-        city_coords = {
-            "基隆": (121.74, 25.13), "台北": (121.50, 25.05), "新北": (121.46, 25.01),
-            "桃園": (121.30, 24.99), "新竹": (120.96, 24.81), "苗栗": (120.82, 24.56),
-            "台中": (120.67, 24.14), "彰化": (120.54, 24.07), "南投": (120.68, 23.90),
-            "雲林": (120.43, 23.70), "嘉義": (120.44, 23.48), "台南": (120.20, 22.99),
-            "高雄": (120.30, 22.62), "屏東": (120.48, 22.67), "宜蘭": (121.75, 24.75),
-            "花蓮": (121.60, 23.97), "台東": (121.14, 22.75), "澎湖": (119.56, 23.56),
-            "金門": (118.31, 24.43), "馬祖": (119.93, 26.15)
-        }
-        
-        city_list = list(city_coords.keys())
-        selected_city = st.selectbox("出生城市", city_list, index=city_list.index("台北"))
-        zi_hour_rule = st.selectbox("子時換日排法", ["早晚子時區分", "一律換日"])
+    st.markdown("### 🔮 天體與大師校正面板")
+    name = st.text_input("命主", "匿名")
+    gender = st.radio("性別", ["乾造 (男)", "坤造 (女)"])
+    gender_int = 1 if "男" in gender else 0
+    
+    min_d = date(1930, 1, 1)
+    max_d = date.today() + timedelta(days=90)
+    
+    b_date = st.date_input(
+        "公曆出生日", 
+        value=date(1971, 1, 1),
+        min_value=min_d,
+        max_value=max_d
+    )
+    
+    time_precision = st.radio(
+        "出生時間精度",
+        ["✅ 知道精確時間", "🕰️ 只知道傳統時辰", "🔮 不知出生時間 (預設午時估算)"],
+        index=1
+    )
+    
+    time_map = {
+        "晚子時 (23:00 - 24:00)": datetime(1971, 1, 1, 23, 30).time(),
+        "早子時 (00:00 - 01:00)": datetime(1971, 1, 1, 0, 30).time(),
+        "丑時 (01:00 - 03:00)": datetime(1971, 1, 1, 2, 0).time(),
+        "寅時 (03:00 - 05:00)": datetime(1971, 1, 1, 4, 0).time(),
+        "卯時 (05:00 - 07:00)": datetime(1971, 1, 1, 6, 0).time(),
+        "辰時 (07:00 - 09:00)": datetime(1971, 1, 1, 8, 0).time(),
+        "巳時 (09:00 - 11:00)": datetime(1971, 1, 1, 10, 0).time(),
+        "午時 (11:00 - 13:00)": datetime(1971, 1, 1, 12, 0).time(),
+        "未時 (13:00 - 15:00)": datetime(1971, 1, 1, 14, 0).time(),
+        "申時 (15:00 - 17:00)": datetime(1971, 1, 1, 16, 0).time(),
+        "酉時 (17:00 - 19:00)": datetime(1971, 1, 1, 18, 0).time(),
+        "戌時 (19:00 - 21:00)": datetime(1971, 1, 1, 20, 0).time(),
+        "亥時 (21:00 - 23:00)": datetime(1971, 1, 1, 22, 0).time()
+    }
+    
+    if time_precision.startswith("✅"):
+        b_time = st.time_input("公曆出生時間", value=datetime(1971, 1, 1, 12, 0).time(), step=timedelta(minutes=1))
+        b_hour_str = "精確時間"
+    elif time_precision.startswith("🕰️"):
+        b_hour_str = st.selectbox("公曆出生時辰", list(time_map.keys()), index=7)
+        b_time = time_map[b_hour_str]
+        st.caption("只知道時辰時，系統會使用該時辰中點排盤；若出生接近時辰交界，建議改用精確時間。")
+    else:
+        b_hour_str = "不知時間"
+        b_time = datetime(1971, 1, 1, 12, 0).time()
+        st.caption("不知出生時間時，系統以午時 12:00 作為估算基準；時柱、身宮、上升星座僅供參考。")
+    is_lucky_time = time_precision.startswith("🔮")
+    
+    st.markdown("---")
+    st.markdown("#### 🧭 天文地理校正")
+    
+    city_coords = {
+        "基隆": (121.74, 25.13), "台北": (121.50, 25.05), "新北": (121.46, 25.01),
+        "桃園": (121.30, 24.99), "新竹": (120.96, 24.81), "苗栗": (120.82, 24.56),
+        "台中": (120.67, 24.14), "彰化": (120.54, 24.07), "南投": (120.68, 23.90),
+        "雲林": (120.43, 23.70), "嘉義": (120.44, 23.48), "台南": (120.20, 22.99),
+        "高雄": (120.30, 22.62), "屏東": (120.48, 22.67), "宜蘭": (121.75, 24.75),
+        "花蓮": (121.60, 23.97), "台東": (121.14, 22.75), "澎湖": (119.56, 23.56),
+        "金門": (118.31, 24.43), "馬祖": (119.93, 26.15)
+    }
+    
+    city_list = list(city_coords.keys())
+    selected_city = st.selectbox("出生城市", city_list, index=city_list.index("台北"))
+    zi_hour_rule = st.selectbox("子時換日排法", ["早晚子時區分", "一律換日"])
+    use_true_solar = st.checkbox("套用真太陽時校正", value=True,
+                                 help="依出生城市經度與均時差修正排盤時間；關閉則直接用鐘錶時間排盤。")
 
-        st.markdown("---")
-        # 👇 關鍵 2：把原本的 st.button 換成表單專屬的 st.form_submit_button
-        generate_btn = st.form_submit_button("🚀 生成專屬命盤解析", use_container_width=True)
+    st.markdown("---")
+    # 👇 關鍵 2：把原本的 st.button 換成表單專屬的 st.form_submit_button
+    generate_btn = st.button("🚀 生成專屬命盤解析", use_container_width=True)
 
     # 時間精度模式：影響時柱、身宮、上升星座等提示文字
     if time_precision.startswith("✅"):
@@ -353,6 +355,17 @@ with st.sidebar:
 # 4. 資料生成與排盤佈局
 # ==========================================
 if generate_btn:
+    st.session_state["astro_inputs"] = dict(
+        name=name, gender=gender, gender_int=gender_int, b_date=b_date, b_time=b_time,
+        b_hour_str=b_hour_str, is_lucky_time=is_lucky_time, selected_city=selected_city,
+        zi_hour_rule=zi_hour_rule, use_true_solar=use_true_solar, time_mode=time_mode)
+
+if "astro_inputs" in st.session_state:
+    _inp = st.session_state["astro_inputs"]
+    name, gender, gender_int = _inp["name"], _inp["gender"], _inp["gender_int"]
+    b_date, b_time, b_hour_str = _inp["b_date"], _inp["b_time"], _inp["b_hour_str"]
+    is_lucky_time, selected_city = _inp["is_lucky_time"], _inp["selected_city"]
+    zi_hour_rule, use_true_solar, time_mode = _inp["zi_hour_rule"], _inp["use_true_solar"], _inp["time_mode"]
     # 不知出生時間時，以午時 12:00 作為估算基準。
     if is_lucky_time:
         # 將 b_time 替換為 12:00
@@ -363,10 +376,14 @@ if generate_btn:
 
     # 👇 關鍵 3：將真太陽時的計算與提示框，移到按下按鈕後才執行顯示
     longitude, latitude = city_coords[selected_city]
-    true_datetime, total_offset, eot = calculate_true_solar_time(b_date, b_time, longitude)
-    
-    with st.sidebar:
-        st.info(f"經度差: {total_offset-eot:.1f} 分\n\n均時差: {eot:.1f} 分\n\n**真太陽時:**\n{true_datetime.strftime('%Y-%m-%d %H:%M:%S')}")
+    if use_true_solar:
+        true_datetime, total_offset, eot = calculate_true_solar_time(b_date, b_time, longitude)
+        with st.sidebar:
+            st.info(f"經度差: {total_offset-eot:.1f} 分\n\n均時差: {eot:.1f} 分\n\n**真太陽時:**\n{true_datetime.strftime('%Y-%m-%d %H:%M:%S')}")
+    else:
+        true_datetime = datetime.combine(b_date, b_time)
+        with st.sidebar:
+            st.info(f"真太陽時校正：已關閉\n\n**排盤時間（鐘錶時間）:**\n{true_datetime.strftime('%Y-%m-%d %H:%M:%S')}")
 
     with st.spinner("🌌 正在為您精算天體運行與命盤參數..."):
         lunar = Solar.fromYmdHms(true_datetime.year, true_datetime.month, true_datetime.day, true_datetime.hour, true_datetime.minute, 0).getLunar()
