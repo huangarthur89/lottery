@@ -1188,7 +1188,7 @@ if not full_df.empty:
                     st.stop()
                     
             if len(user_input_nums) > 10 or not all(1 <= x <= 38 for x in user_input_nums):
-                st.error("⚠️ 請確保最多輸入 10 個號碼，且都在 1~49 之間喔！")
+                st.error("⚠️ 請確保最多輸入 10 個號碼，且都在 1~38 之間喔！")
                 st.stop()
 
             if not user_input_nums:
