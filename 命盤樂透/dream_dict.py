@@ -977,6 +977,55 @@ dream_database[('桂花',)] = {"nums": [22, 23, 24], "desc": '桂子飄香，貴
 dream_database[('茉莉', '茉莉花')] = {"nums": [25, 26, 27], "desc": '清香淡雅，小財清新。'}
 dream_database[('水仙',)] = {"nums": [28, 29, 30], "desc": '凌波仙子，自信綻放。'}
 
+
+# --- 財神解夢對照表（2026-12-31 使用者提供照片，51 項；重複號碼不重複置入） ---
+if 9 not in dream_database[('酒', '喝酒', '醉酒')]['nums']: dream_database[('酒', '喝酒', '醉酒')]['nums'].append(9)
+if 16 not in dream_database[('書',)]['nums']: dream_database[('書',)]['nums'].append(16)
+if 1 not in dream_database[('橋', '過橋', '天橋')]['nums']: dream_database[('橋', '過橋', '天橋')]['nums'].append(1)
+if 13 not in dream_database[('土狗', '小狗', '父親', '爸爸', '犬', '狗', '老爸', '西洋狗', '黑狗')]['nums']: dream_database[('土狗', '小狗', '父親', '爸爸', '犬', '狗', '老爸', '西洋狗', '黑狗')]['nums'].append(13)
+if 26 not in dream_database[('大魚', '小魚', '水族館', '金魚', '釣魚', '魚', '鯉魚', '鯊魚')]['nums']: dream_database[('大魚', '小魚', '水族館', '金魚', '釣魚', '魚', '鯉魚', '鯊魚')]['nums'].append(26)
+if 15 not in dream_database[('信', '寫信', '收到信')]['nums']: dream_database[('信', '寫信', '收到信')]['nums'].append(15)
+if 28 not in dream_database[('中獎', '元寶', '得獎', '獲獎', '發票', '發財', '硬幣', '金錢', '鈔票', '錢')]['nums']: dream_database[('中獎', '元寶', '得獎', '獲獎', '發票', '發財', '硬幣', '金錢', '鈔票', '錢')]['nums'].append(28)
+if 32 not in dream_database[('小孩', '嬰兒', '男嬰', '女嬰', '童子')]['nums']: dream_database[('小孩', '嬰兒', '男嬰', '女嬰', '童子')]['nums'].append(32)
+if 36 not in dream_database[('老人', '老翁', '老婆婆')]['nums']: dream_database[('老人', '老翁', '老婆婆')]['nums'].append(36)
+if 25 not in dream_database[('結婚', '婚禮', '新娘', '新郎', '喜宴')]['nums']: dream_database[('結婚', '婚禮', '新娘', '新郎', '喜宴')]['nums'].append(25)
+if 47 not in dream_database[('小孩', '嬰兒', '男嬰', '女嬰', '童子')]['nums']: dream_database[('小孩', '嬰兒', '男嬰', '女嬰', '童子')]['nums'].append(47)
+if 34 not in dream_database[('寺廟', '廟宇', '教堂')]['nums']: dream_database[('寺廟', '廟宇', '教堂')]['nums'].append(34)
+if 2 not in dream_database[('土狗', '小狗', '父親', '爸爸', '犬', '狗', '老爸', '西洋狗', '黑狗')]['nums']: dream_database[('土狗', '小狗', '父親', '爸爸', '犬', '狗', '老爸', '西洋狗', '黑狗')]['nums'].append(2)
+if 5 not in dream_database[('媽媽', '母親', '老媽')]['nums']: dream_database[('媽媽', '母親', '老媽')]['nums'].append(5)
+if 43 not in dream_database[('奶奶', '祖母')]['nums']: dream_database[('奶奶', '祖母')]['nums'].append(43)
+if 34 not in dream_database[('鬼', '阿飄', '女鬼', '殭屍', '魔鬼', '鬼魅', '嚇醒', '驚嚇')]['nums']: dream_database[('鬼', '阿飄', '女鬼', '殭屍', '魔鬼', '鬼魅', '嚇醒', '驚嚇')]['nums'].append(34)
+if 27 not in dream_database[('對手', '敵人')]['nums']: dream_database[('對手', '敵人')]['nums'].append(27)
+if 39 not in dream_database[('眼睛', '近視', '看不見')]['nums']: dream_database[('眼睛', '近視', '看不見')]['nums'].append(39)
+if 8 not in dream_database[('花園',)]['nums']: dream_database[('花園',)]['nums'].append(8)
+if 40 not in dream_database[('禮物', '送禮', '收禮物')]['nums']: dream_database[('禮物', '送禮', '收禮物')]['nums'].append(40)
+dream_database[('鼓',)] = {'nums': [20], 'desc': '財神解夢對照：鼓象徵號碼 20。'}
+dream_database[('蛋',)] = {'nums': [18], 'desc': '財神解夢對照：蛋象徵號碼 18。'}
+dream_database[('爐',)] = {'nums': [37], 'desc': '財神解夢對照：爐象徵號碼 37。'}
+dream_database[('針',)] = {'nums': [31], 'desc': '財神解夢對照：針象徵號碼 31。'}
+dream_database[('油',)] = {'nums': [33], 'desc': '財神解夢對照：油象徵號碼 33。'}
+dream_database[('演員',)] = {'nums': [46], 'desc': '財神解夢對照：演員象徵號碼 46。'}
+dream_database[('酒吧',)] = {'nums': [17], 'desc': '財神解夢對照：酒吧象徵號碼 17。'}
+dream_database[('毯子',)] = {'nums': [49], 'desc': '財神解夢對照：毯子象徵號碼 49。'}
+dream_database[('男孩',)] = {'nums': [11], 'desc': '財神解夢對照：男孩象徵號碼 11。'}
+dream_database[('女孩',)] = {'nums': [21], 'desc': '財神解夢對照：女孩象徵號碼 21。'}
+dream_database[('麵包',)] = {'nums': [7], 'desc': '財神解夢對照：麵包象徵號碼 07。'}
+dream_database[('鈕釦',)] = {'nums': [38], 'desc': '財神解夢對照：鈕釦象徵號碼 38。'}
+dream_database[('鳥籠',)] = {'nums': [30], 'desc': '財神解夢對照：鳥籠象徵號碼 30。'}
+dream_database[('卡片',)] = {'nums': [5], 'desc': '財神解夢對照：卡片象徵號碼 05。'}
+dream_database[('城堡',)] = {'nums': [10], 'desc': '財神解夢對照：城堡象徵號碼 10。'}
+dream_database[('墳場',)] = {'nums': [35], 'desc': '財神解夢對照：墳場象徵號碼 35。'}
+dream_database[('棋盤',)] = {'nums': [42], 'desc': '財神解夢對照：棋盤象徵號碼 42。'}
+dream_database[('香煙',)] = {'nums': [8], 'desc': '財神解夢對照：香煙象徵號碼 08。'}
+dream_database[('日記',)] = {'nums': [9], 'desc': '財神解夢對照：日記象徵號碼 09。'}
+dream_database[('午餐',)] = {'nums': [22], 'desc': '財神解夢對照：午餐象徵號碼 22。'}
+dream_database[('晚餐',)] = {'nums': [27], 'desc': '財神解夢對照：晚餐象徵號碼 27。'}
+dream_database[('司機',)] = {'nums': [35], 'desc': '財神解夢對照：司機象徵號碼 35。'}
+dream_database[('耳環',)] = {'nums': [43], 'desc': '財神解夢對照：耳環象徵號碼 43。'}
+dream_database[('手指',)] = {'nums': [41], 'desc': '財神解夢對照：手指象徵號碼 41。'}
+dream_database[('漁翁',)] = {'nums': [6], 'desc': '財神解夢對照：漁翁象徵號碼 06。'}
+dream_database[('長笛',)] = {'nums': [23], 'desc': '財神解夢對照：長笛象徵號碼 23。'}
+
 CHINESE_NUMERAL_MAP = {
     "零": 0, "〇": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4,
     "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10,
