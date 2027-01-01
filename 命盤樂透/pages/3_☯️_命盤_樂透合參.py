@@ -471,6 +471,14 @@ if generate_btn:
     fig.update_layout(height=230, margin=dict(l=20, r=20, t=20, b=20), xaxis_title="", yaxis_title="爆發指數")
     st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
 
+    # 存合參號碼池（三策略＋共振組），供包牌專區帶入
+    try:
+        st.session_state['hecan_pool'] = sorted(set(
+            [int(x) for x in top_6] + [int(x) for x in strat_res]
+            + [int(x) for x in strat_cold] + [int(x) for x in resonance_nums]))
+    except Exception:
+        pass
+
     col1, col2 = st.columns([2, 1])
     with col1:
         if len(resonance_nums) >= 3:

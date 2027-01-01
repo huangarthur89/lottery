@@ -757,6 +757,16 @@ if not full_df.empty:
         ]
         meta_pred = get_meta_prediction(base_preds)
         curr_preds = base_preds + [meta_pred]
+        # 存 AI 大數據母體（加權最高 10 顆），供包牌專區帶入
+        try:
+            from collections import defaultdict as _dd
+            _scores = _dd(float); _weights = [1.0, 1.0, 1.5, 2.0, 1.0, 2.0, 1.0, 3.0, 0.5, 2.5]
+            for _i, _p in enumerate(curr_preds[:10]):
+                for _num in _p[0:6]:
+                    _scores[int(_num)] += _weights[_i]
+            st.session_state['ai_pool_lotto'] = sorted(x[0] for x in sorted(_scores.items(), key=lambda x: x[1], reverse=True)[:10])
+        except Exception:
+            pass
         
         # --- 狀態存取與預測邏輯重構 ---
         last_draw_row = full_df.iloc[0]

@@ -171,7 +171,7 @@ st.markdown("<div class='main-title'>天機合參決策系統</div>", unsafe_all
 st.markdown("<div class='sub-title'>命理軌跡 × 數據統計 · 全方位人生與財富導航</div>", unsafe_allow_html=True)
 
 # 明確導覽列：不依賴側欄箭頭，收合側欄也找得到入口
-_nav1, _nav2, _nav3, _nav4 = st.columns(4)
+_nav1, _nav2, _nav3, _nav4, _nav5 = st.columns(5)
 with _nav1:
     st.page_link("pages/1_🔮_命盤分析.py", label="🔮 命盤分析")
 with _nav2:
@@ -180,6 +180,8 @@ with _nav3:
     st.page_link("pages/3_☯️_命盤_樂透合參.py", label="☯️ 命盤樂透合參")
 with _nav4:
     st.page_link("pages/4_📖_命盤讀圖指南.py", label="📖 命盤讀圖指南")
+with _nav5:
+    st.page_link("pages/5_🎟️_包牌專區.py", label="🎟️ 包牌專區")
 st.markdown("<div style='margin-bottom:24px;'></div>", unsafe_allow_html=True)
 
 col1, col2, col3 = st.columns(3, gap="large")
